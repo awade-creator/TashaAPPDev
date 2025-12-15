@@ -1,0 +1,88 @@
+from flask import Flask, render_template, request, jsonify
+from datetime import datetime
+
+app = Flask(__name__)
+
+# In-memory visit storage
+visits = []
+
+
+@app.route("/")
+def index():
+    # Simple counter + race selection page
+    return render_template("index.html")
+
+
+@app.route("/stats")
+def stats():
+    # Full map + table page
+    return render_template("stats.html")
+
+
+@app.route("/api/track", methods=["POST"])
+def track():
+    data = request.get_json() or {}
+
+    race = data.get("race")
+    # Enforce race must be 'Black' or 'Other'
+    if race not in ("Black", "Other"):
+        return jsonify({"status": "error", "message": "Race must be 'Black' or 'Other'"}), 400
+
+    lat = data.get("lat")
+    lon = data.get("lon")
+    city = data.get("city")
+    region = data.get("region")
+    country = data.get("country")
+
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr)
+
+    # Only allow one visit per IP
+    for v in visits:
+        if v.get("ip") == ip:
+            return jsonify({
+                "status": "error",
+                "message": "This IP address has already recorded a visit."
+            }), 400
+
+    visit = {
+        "ip": ip,
+        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "lat": lat,
+        "lon": lon,
+        "city": city,
+        "region": region,
+        "country": country,
+        "race": race,
+    }
+    visits.append(visit)
+    return jsonify({"status": "ok"})
+
+
+@app.route("/api/hits")
+def hits():
+    return jsonify({"count": len(visits), "visits": visits})
+
+
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
+    
+@app.route("/project")
+def project():
+    return render_template("project.html")
+    
+
+# DEV ONLY: reset all visits so you can retest from the same IP
+@app.route("/api/reset", methods=["POST"])
+def reset():
+    visits.clear()
+    return jsonify({"status": "ok", "message": "All visits cleared"})
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5000, debug=True)
+

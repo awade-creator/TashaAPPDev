@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Chain Explorer – Collaborative Economics</title>
+
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      crossorigin=""
+    />
+
+    <style>
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        margin: 0;
+        padding: 1rem;
+        background: #0b1220;
+        color: #e5e7eb;
+      }
+
+      header {
+        display: flex;
+        gap: 1rem;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin-bottom: 0.75rem;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.25rem;
+      }
+      .sub {
+        color: #9ca3af;
+        font-size: 0.9rem;
+        margin-top: 0.25rem;
+      }
+
+      a.back-link {
+        color: #f97316;
+        text-decoration: none;
+        font-weight: 700;
+        font-size: 0.95rem;
+        white-space: nowrap;
+      }
+      a.back-link:hover {
+        text-decoration: underline;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 1rem;
+        align-items: start;
+      }
+
+      .card {
+        background: rgba(2, 6, 23, 0.9);
+        border: 1px solid #1f2937;
+        border-radius: 14px;
+        padding: 0.9rem;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      }
+
+      .row {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      select,
+      button {
+        font-size: 0.95rem;
+        border-radius: 12px;
+        border: 1px solid #374151;
+        padding: 0.6rem 0.75rem;
+        background: #020617;
+        color: #e5e7eb;
+        outline: none;
+      }
+      button {
+        background: #facc15;
+        color: #022c22;
+        border: none;
+        font-weight: 800;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .pill {
+        display: inline-block;
+        padding: 0.25rem 0.55rem;
+        border-radius: 999px;
+        border: 1px solid #334155;
+        color: #cbd5e1;
+        font-size: 0.85rem;
+      }
+
+      #map {
+        height: 420px;
+        border-radius: 12px;
+        overflow: hidden;
+        border: 1px solid #1f2937;
+      }
+
+      .timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        max-height: 420px;
+        overflow: auto;
+        padding-right: 0.25rem;
+      }
+
+      .step-item {
+        border: 1px solid #1f2937;
+        border-radius: 12px;
+        padding: 0.7rem 0.8rem;
+        background: rgba(15, 23, 42, 0.65);
+      }
+
+      .step-title {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .step-title strong {
+        color: #facc15;
+      }
+      .muted {
+        color: #9ca3af;
+        font-size: 0.85rem;
+      }
+
+      /* NEW: small buttons + little KPI badges inside timeline items */
+      .step-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 0.45rem;
+      }
+      .smallbtn {
+        font-size: 0.78rem;
+        padding: 0.45rem 0.6rem;
+        border-radius: 10px;
+        border: 1px solid #334155;
+        background: rgba(2, 6, 23, 0.9);
+        color: #e5e7eb;
+        cursor: pointer;
+        letter-spacing: 0.02em;
+        text-transform: none;
+        font-weight: 700;
+      }
+      .smallbtn:hover {
+        border-color: #64748b;
+      }
+      .smallbtn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+      .kpi {
+        display: inline-block;
+        padding: 0.15rem 0.45rem;
+        border-radius: 999px;
+        border: 1px solid #334155;
+        color: #cbd5e1;
+        font-size: 0.8rem;
+        margin-left: 0.45rem;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 0.75rem;
+        overflow: hidden;
+        border-radius: 12px;
+        border: 1px solid #1f2937;
+      }
+      th,
+      td {
+        padding: 0.55rem 0.65rem;
+        border-bottom: 1px solid #1f2937;
+        font-size: 0.9rem;
+        vertical-align: top;
+      }
+      th {
+        background: rgba(15, 23, 42, 0.9);
+        text-align: left;
+        font-weight: 700;
+        color: #e2e8f0;
+        position: sticky;
+        top: 0;
+      }
+
+      .msg {
+        margin-top: 0.5rem;
+        min-height: 1.2rem;
+        color: #fecaca;
+      }
+
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        #map {
+          height: 360px;
+        }
+        .timeline {
+          max-height: 320px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <div>
+        <h1>Chain Explorer</h1>
+        <div class="sub">
+          Pick a chain to see the path (map + timeline). This shows what’s
+          shared, step by step.
+        </div>
+      </div>
+      <a class="back-link" href="/">← Home</a>
+    </header>
+
+    <div class="card" style="margin-bottom: 1rem">
+      <div class="row" style="justify-content: space-between">
+        <div class="row">
+          <span class="pill"
+            >Total chains: <strong id="totalChains">0</strong></span
+          >
+          <span class="pill"
+            >Total steps logged: <strong id="totalSteps">0</strong></span
+          >
+          <span class="pill"
+            >Longest chain: <strong id="longestChain">0</strong></span
+          >
+        </div>
+
+        <div class="row">
+          <select id="chainSelect" aria-label="Select chain"></select>
+          <button id="refreshBtn" type="button">Refresh</button>
+        </div>
+      </div>
+      <div id="msg" class="msg"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div
+          class="row"
+          style="justify-content: space-between; margin-bottom: 0.5rem"
+        >
+          <div>
+            <div class="muted">Map Path</div>
+            <div id="chainLabel" style="font-weight: 800"></div>
+          </div>
+          <div class="muted" id="chainMeta"></div>
+        </div>
+
+        <!-- NEW: chain detail KPIs + export -->
+        <div
+          class="row"
+          style="gap: 0.6rem; margin: 0.5rem 0 0.75rem; flex-wrap: wrap"
+        >
+          <span class="pill">Steps: <strong id="sumSteps">0</strong></span>
+          <span class="pill">First: <strong id="sumFirst">—</strong></span>
+          <span class="pill">Last: <strong id="sumLast">—</strong></span>
+          <span class="pill"
+            >Duration: <strong id="sumDuration">—</strong></span
+          >
+          <span class="pill">Geo points: <strong id="sumGeo">0</strong></span>
+          <button id="exportBtn" type="button" style="margin-left: auto">
+            Export CSV
+          </button>
+        </div>
+
+        <!-- NEW: identity breakdown -->
+        <div class="card" style="padding: 0.75rem; margin-bottom: 0.75rem">
+          <div class="muted" style="margin-bottom: 0.4rem">
+            Identity Breakdown
+          </div>
+          <div id="breakdown" class="muted">—</div>
+        </div>
+
+        <div id="map"></div>
+      </div>
+
+      <div class="card">
+        <div class="muted" style="margin-bottom: 0.5rem">Timeline</div>
+        <div id="timeline" class="timeline"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top: 1rem">
+      <div class="muted">Raw Steps</div>
+      <div
+        style="
+          overflow: auto;
+          max-height: 420px;
+          border-radius: 12px;
+          margin-top: 0.6rem;
+        "
+      >
+        <table>
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Time (UTC)</th>
+              <th>Identity</th>
+              <th>Approx. Location</th>
+              <th>Has Geo?</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      crossorigin=""
+    ></script>
+
+    <script>
+      const chainSelect = document.getElementById("chainSelect");
+      const refreshBtn = document.getElementById("refreshBtn");
+      const msg = document.getElementById("msg");
+
+      const totalChainsEl = document.getElementById("totalChains");
+      const totalStepsEl = document.getElementById("totalSteps");
+      const longestChainEl = document.getElementById("longestChain");
+
+      const chainLabel = document.getElementById("chainLabel");
+      const chainMeta = document.getElementById("chainMeta");
+      const timelineEl = document.getElementById("timeline");
+      const rowsEl = document.getElementById("rows");
+
+      const sumStepsEl = document.getElementById("sumSteps");
+      const sumFirstEl = document.getElementById("sumFirst");
+      const sumLastEl = document.getElementById("sumLast");
+      const sumDurationEl = document.getElementById("sumDuration");
+      const sumGeoEl = document.getElementById("sumGeo");
+      const breakdownEl = document.getElementById("breakdown");
+      const exportBtn = document.getElementById("exportBtn");
+
+      function setMsg(text, ok = false) {
+        msg.style.color = ok ? "#bbf7d0" : "#fecaca";
+        msg.textContent = text || "";
+      }
+
+      // Leaflet map
+      const map = L.map("map", { zoomControl: true }).setView([37.8, -96], 4);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap",
+      }).addTo(map);
+
+      let markersLayer = L.layerGroup().addTo(map);
+      let pathLine = null;
+
+      function clearMap() {
+        markersLayer.clearLayers();
+        if (pathLine) {
+          map.removeLayer(pathLine);
+          pathLine = null;
+        }
+      }
+
+      function approxLoc(s) {
+        const parts = [s.city, s.region, s.country].filter(Boolean);
+        return parts.length ? parts.join(", ") : "—";
+      }
+
+      function hasGeo(s) {
+        return s.lat != null && s.lon != null && s.lat !== "" && s.lon !== "";
+      }
+
+      function fmtDate(iso) {
+        if (!iso) return "—";
+        return String(iso).replace("T", " ").replace("Z", "").slice(0, 16);
+      }
+
+      function parseTs(iso) {
+        const d = new Date(iso);
+        return isNaN(d.getTime()) ? null : d;
+      }
+
+      function fmtDuration(ms) {
+        if (ms == null) return "—";
+        const s = Math.floor(ms / 1000);
+        const m = Math.floor(s / 60);
+        const h = Math.floor(m / 60);
+        const d = Math.floor(h / 24);
+        const remH = h % 24;
+        const remM = m % 60;
+        if (d > 0) return `${d}d ${remH}h`;
+        if (h > 0) return `${h}h ${remM}m`;
+        return `${m}m`;
+      }
+
+      function buildNextUrl(chainId, step) {
+        const base = window.location.origin;
+        return `${base}/dollar/${encodeURIComponent(chainId)}/${step}`;
+      }
+
+      async function copyText(txt) {
+        try {
+          await navigator.clipboard.writeText(txt);
+          setMsg("Copied.", true);
+        } catch (e) {
+          setMsg("Couldn’t auto-copy. Copy manually.", false);
+        }
+      }
+
+      function exportChainCsv(chainId, steps) {
+        const header = [
+          "chain_id",
+          "step",
+          "timestamp",
+          "race",
+          "city",
+          "region",
+          "country",
+          "lat",
+          "lon",
+        ];
+        const rows = (steps || []).map((s) => [
+          s.chain_id ?? chainId,
+          s.step ?? "",
+          s.timestamp ?? "",
+          s.race ?? "",
+          s.city ?? "",
+          s.region ?? "",
+          s.country ?? "",
+          s.lat ?? "",
+          s.lon ?? "",
+        ]);
+
+        const csv = [header, ...rows]
+          .map((r) =>
+            r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(",")
+          )
+          .join("\n");
+
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `chain_${chainId}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        setMsg("CSV exported.", true);
+      }
+
+      async function loadSummary(selectChainId = null) {
+        setMsg("");
+        chainSelect.innerHTML = "";
+        chainSelect.disabled = true;
+
+        const res = await fetch("/api/chain/summary");
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.status !== "ok") {
+          setMsg(data.message || "Could not load chain summary.");
+          return;
+        }
+
+        totalChainsEl.textContent = data.total_chains ?? 0;
+        totalStepsEl.textContent = data.total_steps_logged ?? 0;
+        longestChainEl.textContent = data.longest_chain ?? 0;
+
+        const chains = data.chains || [];
+        if (!chains.length) {
+          setMsg("No chain steps have been recorded yet.");
+          chainSelect.disabled = true;
+          clearMap();
+          timelineEl.innerHTML = "";
+          rowsEl.innerHTML = "";
+          chainLabel.textContent = "";
+          chainMeta.textContent = "";
+
+          // reset detail widgets
+          sumStepsEl.textContent = "0";
+          sumFirstEl.textContent = "—";
+          sumLastEl.textContent = "—";
+          sumDurationEl.textContent = "—";
+          sumGeoEl.textContent = "0";
+          breakdownEl.textContent = "—";
+          exportBtn.disabled = true;
+
+          return;
+        }
+
+        for (const c of chains) {
+          const opt = document.createElement("option");
+          opt.value = c.chain_id;
+          opt.textContent = `${c.chain_id} (length ${c.length})`;
+          chainSelect.appendChild(opt);
+        }
+
+        chainSelect.disabled = false;
+
+        if (selectChainId && chains.some((c) => c.chain_id === selectChainId)) {
+          chainSelect.value = selectChainId;
+        }
+
+        await loadChain(chainSelect.value, chains);
+      }
+
+      async function loadChain(chainId, summaryList = null) {
+        if (!chainId) return;
+
+        setMsg("");
+
+        const res = await fetch(`/api/chain/${encodeURIComponent(chainId)}`);
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok || data.status !== "ok") {
+          setMsg(data.message || "Could not load chain details.");
+          return;
+        }
+
+        const steps = data.steps || [];
+        chainLabel.textContent = `Chain ${chainId}`;
+
+        const summary = (summaryList || []).find((x) => x.chain_id === chainId);
+        if (summary) {
+          chainMeta.textContent = `First: ${summary.first_ts || "—"} · Last: ${
+            summary.last_ts || "—"
+          } · Steps: ${summary.length}`;
+        } else {
+          chainMeta.textContent = `Steps logged: ${steps.length}`;
+        }
+
+        // DETAIL KPIs
+        const firstTs = steps.length ? steps[0].timestamp : null;
+        const lastTs = steps.length ? steps[steps.length - 1].timestamp : null;
+        const d1 = parseTs(firstTs);
+        const d2 = parseTs(lastTs);
+        const durMs = d1 && d2 ? d2.getTime() - d1.getTime() : null;
+
+        const geoCount = steps.filter((s) => hasGeo(s)).length;
+
+        sumStepsEl.textContent = String(steps.length || 0);
+        sumFirstEl.textContent = fmtDate(firstTs);
+        sumLastEl.textContent = fmtDate(lastTs);
+        sumDurationEl.textContent = fmtDuration(durMs);
+        sumGeoEl.textContent = String(geoCount);
+
+        // Identity Breakdown
+        const counts = {};
+        for (const s of steps) {
+          const key = s.race || "—";
+          counts[key] = (counts[key] || 0) + 1;
+        }
+        const total = steps.length || 1;
+        const breakdownParts = Object.entries(counts)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => `${k}: ${v} (${Math.round((v / total) * 100)}%)`);
+        breakdownEl.textContent = breakdownParts.length
+          ? breakdownParts.join(" · ")
+          : "—";
+
+        // Export CSV
+        exportBtn.disabled = steps.length === 0;
+        exportBtn.onclick = () => exportChainCsv(chainId, steps);
+
+        // Timeline (with step-to-step delta + actions)
+        timelineEl.innerHTML = "";
+        if (!steps.length) {
+          timelineEl.innerHTML = `<div class="muted">No steps yet.</div>`;
+        } else {
+          for (let i = 0; i < steps.length; i++) {
+            const s = steps[i];
+
+            let delta = "—";
+            if (i > 0 && s.timestamp && steps[i - 1].timestamp) {
+              const a = parseTs(steps[i - 1].timestamp);
+              const b = parseTs(s.timestamp);
+              if (a && b) delta = fmtDuration(b.getTime() - a.getTime());
+            }
+
+            const geoYes = hasGeo(s);
+            const nextUrl = buildNextUrl(chainId, Number(s.step || 0) + 1);
+
+            const div = document.createElement("div");
+            div.className = "step-item";
+            div.innerHTML = `
+              <div class="step-title">
+                <div>
+                  <strong>Step ${s.step}</strong>
+                  <span class="kpi">Δ ${delta}</span>
+                  <span class="kpi">Geo: ${geoYes ? "Yes" : "No"}</span>
+                </div>
+                <div class="muted">${fmtDate(s.timestamp)}</div>
+              </div>
+              <div class="muted">Identity: ${s.race || "—"}</div>
+              <div class="muted">Location: ${approxLoc(s)}</div>
+
+              <div class="step-actions">
+                <button class="smallbtn" data-action="zoom" data-lat="${
+                  s.lat ?? ""
+                }" data-lon="${s.lon ?? ""}" ${geoYes ? "" : "disabled"}>
+                  Zoom to step
+                </button>
+                <button class="smallbtn" data-action="copy" data-url="${nextUrl}">
+                  Copy next link
+                </button>
+              </div>
+            `;
+
+            div.querySelectorAll("button[data-action]").forEach((btn) => {
+              btn.addEventListener("click", async () => {
+                const action = btn.getAttribute("data-action");
+                if (action === "zoom") {
+                  const lat = Number(btn.getAttribute("data-lat"));
+                  const lon = Number(btn.getAttribute("data-lon"));
+                  if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
+                    map.setView([lat, lon], 10);
+                  }
+                } else if (action === "copy") {
+                  const u = btn.getAttribute("data-url") || "";
+                  await copyText(u);
+                }
+              });
+            });
+
+            timelineEl.appendChild(div);
+          }
+        }
+
+        // Raw table
+        rowsEl.innerHTML = "";
+        for (const s of steps) {
+          const tr = document.createElement("tr");
+          const geo = hasGeo(s);
+          tr.innerHTML = `
+            <td>${s.step}</td>
+            <td>${fmtDate(s.timestamp)}</td>
+            <td>${s.race || "—"}</td>
+            <td>${approxLoc(s)}</td>
+            <td>${geo ? "Yes" : "No"}</td>
+          `;
+          rowsEl.appendChild(tr);
+        }
+
+        // Map path
+        clearMap();
+
+        const points = steps
+          .filter((s) => hasGeo(s))
+          .map((s) => ({
+            step: s.step,
+            lat: Number(s.lat),
+            lon: Number(s.lon),
+            label: `Step ${s.step}<br>${s.race || ""}<br>${approxLoc(
+              s
+            )}<br>${fmtDate(s.timestamp)}`,
+          }))
+          .filter((p) => !Number.isNaN(p.lat) && !Number.isNaN(p.lon));
+
+        if (!points.length) {
+          setMsg(
+            "This chain has no geolocation points (map path not available)."
+          );
+          map.setView([37.8, -96], 4);
+          return;
+        }
+
+        const latlngs = [];
+        for (const p of points) {
+          const ll = [p.lat, p.lon];
+          latlngs.push(ll);
+          const marker = L.marker(ll).bindPopup(p.label);
+          markersLayer.addLayer(marker);
+        }
+
+        pathLine = L.polyline(latlngs, { weight: 4, opacity: 0.9 }).addTo(map);
+        map.fitBounds(pathLine.getBounds(), { padding: [20, 20] });
+      }
+
+      document.addEventListener("DOMContentLoaded", async () => {
+        await loadSummary();
+
+        chainSelect.addEventListener("change", async () => {
+          await loadChain(chainSelect.value);
+        });
+
+        refreshBtn.addEventListener("click", async () => {
+          await loadSummary(chainSelect.value);
+          setMsg("Refreshed.", true);
+        });
+      });
+    </script>
+  </body>
+</html>

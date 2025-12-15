@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Collaborative Economics{% endblock %}</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/styles.css') }}"
+    />
+  </head>
+
+  <body>
+    <header class="topnav">
+      <a href="/" class="navlink">Home</a>
+      <a href="/project" class="navlink">Project</a>
+      <a href="/stats" class="navlink">Stats</a>
+      <a href="/about" class="navlink">About</a>
+      <a href="/privacy" class="navlink">Privacy</a>
+    </header>
+
+    <main class="page">{% block content %}{% endblock %}</main>
+  </body>
+</html>

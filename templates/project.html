@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Black Dollar Circulation Simulation – Phase 1</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        margin: 0;
+        min-height: 100vh;
+        background: #020617;
+        color: #e5e7eb;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 1.5rem;
+      }
+      .card {
+        max-width: 800px;
+        width: 100%;
+        background: #020617;
+        border-radius: 1rem;
+        padding: 2rem 2.5rem;
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+        border: 1px solid #1f2937;
+      }
+      h1 {
+        margin: 0 0 0.75rem;
+        font-size: 1.9rem;
+      }
+      h2 {
+        margin-top: 1.5rem;
+        font-size: 1.2rem;
+      }
+      p {
+        margin: 0.5rem 0;
+        line-height: 1.7;
+        color: #d1d5db;
+        font-size: 0.98rem;
+      }
+      ul {
+        margin: 0.5rem 0 0.75rem 1.25rem;
+        padding: 0;
+        line-height: 1.6;
+        color: #d1d5db;
+        font-size: 0.95rem;
+      }
+      a {
+        color: #38bdf8;
+        text-decoration: none;
+        font-size: 0.9rem;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .top-link {
+        display: inline-block;
+        margin-bottom: 0.75rem;
+        font-size: 0.85rem;
+      }
+      .tagline {
+        color: #9ca3af;
+        font-size: 0.95rem;
+        margin-bottom: 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <a href="/" class="top-link">← Back to Home</a>
+      <h1>Black Dollar Circulation Simulation – Phase 1</h1>
+      <p class="tagline">
+        A live experiment in how far a single digital dollar can travel through
+        our networks.
+      </p>
+
+      <h2>What this phase does</h2>
+      <p>
+        Phase 1 treats a link like a dollar. Every time someone clicks
+        <strong>Count Me In</strong>, that click is one <em>step</em> in the
+        dollar’s journey. We’re not tracking purchases yet – we’re tracking
+        reach, speed, and where interest shows up.
+      </p>
+
+      <p>Each recorded step logs:</p>
+      <ul>
+        <li>time of the step (UTC),</li>
+        <li>approximate location (if the browser shares it),</li>
+        <li>IP address (for de-duplication), and</li>
+        <li>
+          optional self-identified race (Black / Non-Black / Prefer not to say).
+        </li>
+      </ul>
+
+      <h2>What we can see from the data</h2>
+      <p>From this simple setup we can measure:</p>
+      <ul>
+        <li>
+          <strong>Reach</strong> – how many people raise their hand and join the
+          simulation,
+        </li>
+        <li>
+          <strong>Velocity</strong> – how quickly new steps show up over time,
+        </li>
+        <li>
+          <strong>Geography</strong> – which cities and regions participate
+          most,
+        </li>
+        <li>
+          <strong>Equity patterns</strong> – how Black participation compares to
+          overall movement, and
+        </li>
+        <li><strong>Drop-off</strong> – where momentum slows down or dies.</li>
+      </ul>
+
+      <h2>How this connects to the bigger picture</h2>
+      <p>
+        When people talk about “how long the Black dollar stays in the
+        community,” they’re usually working from theory or estimates. This
+        project flips that: it builds a real chain of movement we can point to,
+        analyze, and improve on.
+      </p>
+
+      <p>
+        Future phases can add more realistic behavior – like simulating
+        purchases between people and businesses – but Phase 1 is intentionally
+        simple. One link, one click, one step.
+      </p>
+
+      <p>
+        If you want to dig into the raw data and the map, visit the
+        <a href="/stats">Stats page</a>.
+      </p>
+    </div>
+  </body>
+</html>
