@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+
     <title>Collaborative Economics – Black Dollar Circulation Project</title>
 
     <link
@@ -13,240 +14,72 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='css/styles.css') }}"
     />
-
-    <style>
-      /* Footer links orange */
-      .links a {
-        color: #f97316;
-        font-weight: 600;
-        text-decoration: none;
-      }
-      .links a:hover {
-        text-decoration: underline;
-      }
-
-      /* Consent text size */
-      .consent-wrap {
-        margin-top: 0.6rem;
-        text-align: left;
-        font-size: 0.8rem;
-      }
-      .consent {
-        display: flex;
-        gap: 0.5rem;
-        align-items: flex-start;
-        line-height: 1.1;
-      }
-      .consent input[type="checkbox"] {
-        margin-top: 0.2rem;
-      }
-
-      /* Info button */
-      #infoBtn {
-        margin-left: 0.35rem;
-        font-weight: 700;
-        background: none;
-        border: none;
-        cursor: pointer;
-        color: #facc15;
-        padding: 0;
-      }
-      #infoBtn:focus {
-        outline: 2px solid rgba(250, 204, 21, 0.6);
-        outline-offset: 3px;
-        border-radius: 6px;
-      }
-
-      /* =========================
-         Modal (new)
-         ========================= */
-      .modal-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(2, 6, 23, 0.75);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-        z-index: 9999;
-      }
-
-      .modal-backdrop.is-open {
-        display: flex;
-      }
-
-      .modal {
-        width: 100%;
-        max-width: 520px;
-        background: rgba(2, 6, 23, 0.98);
-        border: 1px solid #1f2937;
-        border-radius: 16px;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-        color: #e5e7eb;
-        overflow: hidden;
-      }
-
-      .modal-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0.9rem 1rem;
-        border-bottom: 1px solid #1f2937;
-      }
-
-      .modal-title {
-        font-weight: 800;
-        font-size: 1rem;
-        margin: 0;
-      }
-
-      .modal-close {
-        background: none;
-        border: none;
-        color: #e5e7eb;
-        cursor: pointer;
-        font-size: 1.25rem;
-        line-height: 1;
-        padding: 0.25rem 0.4rem;
-        border-radius: 10px;
-      }
-      .modal-close:hover {
-        background: rgba(148, 163, 184, 0.12);
-      }
-      .modal-close:focus {
-        outline: 2px solid rgba(250, 204, 21, 0.6);
-        outline-offset: 2px;
-      }
-
-      .modal-body {
-        padding: 1rem;
-        font-size: 0.9rem;
-        line-height: 1.35;
-      }
-
-      .modal-body ul {
-        margin: 0.35rem 0 0.8rem 1.1rem;
-        padding: 0;
-      }
-
-      .modal-body strong {
-        color: #facc15;
-      }
-
-      .modal-footer {
-        padding: 0.85rem 1rem;
-        border-top: 1px solid #1f2937;
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.5rem;
-      }
-
-      .modal-ok {
-        border: none;
-        background: #facc15;
-        color: #022c22;
-        font-weight: 800;
-        border-radius: 12px;
-        padding: 0.6rem 0.9rem;
-        cursor: pointer;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-      }
-
-      .modal-ok:focus {
-        outline: 2px solid rgba(250, 204, 21, 0.6);
-        outline-offset: 3px;
-      }
-
-      /* Mobile-friendly tweaks */
-      @media (max-width: 600px) {
-        .field-group {
-          display: flex;
-          flex-direction: column;
-          gap: 0.65rem;
-          align-items: stretch;
-        }
-        .field-group select,
-        .field-group button {
-          width: 100%;
-        }
-        .consent-wrap {
-          font-size: 0.7rem;
-        }
-        @media (max-width: 600px) {
-          .overlay-bottom {
-            position: static; /* let it flow normally on small screens */
-            border-radius: 0 0 24px 24px;
-          }
-        }
-      }
-    </style>
   </head>
 
   <body>
-    <div class="wrapper">
-      <div class="logo-form">
-        <img
-          src="{{ url_for('static', filename='images/Collab_Eco.png') }}"
-          alt="Collaborative Economics Logo"
-        />
+    <div class="container">
+      <div class="wrapper">
+        <div class="logo-form">
+          <img
+            src="{{ url_for('static', filename='images/Collab_Eco.png') }}"
+            alt="Collaborative Economics Logo"
+          />
 
-        <div class="overlay1">
-          <div class="counter">
-            <a href="/project" class="top-link">
-              Black Dollar Circulation <br />
-              Simulation Research Project
-            </a>
+          <div class="overlay1">
+            <div class="counter">
+              <a href="/project" class="top-link">
+                Black Dollar Circulation <br />
+                Simulation Research Project
+              </a>
+            </div>
+          </div>
+
+          <div class="overlay">
+            <div class="counter">
+              Participants: <span id="hitCount">0</span>
+            </div>
+
+            <div class="field-group">
+              <select id="race" required>
+                <option value="">How do you identify?</option>
+                <option value="Black">Black / African American</option>
+                <option value="Non-Black">Non-Black</option>
+              </select>
+
+              <button id="recordBtn" type="button">Count Me In</button>
+            </div>
+
+            <!-- Consent + Info button -->
+            <div class="consent-wrap">
+              <label class="consent">
+                <input type="checkbox" id="consent" />
+                <span>
+                  I consent to participating
+                  <button
+                    type="button"
+                    id="infoBtn"
+                    aria-haspopup="dialog"
+                    aria-controls="infoModal"
+                    title="What does this mean?"
+                  >
+                    ⓘ
+                  </button>
+                </span>
+              </label>
+            </div>
           </div>
         </div>
 
-        <div class="overlay">
-          <div class="counter">Participants: <span id="hitCount">0</span></div>
+        <div class="error" id="errorMsg"></div>
 
-          <div class="field-group">
-            <select id="race" required>
-              <option value="">How do you identify?</option>
-              <option value="Black">Black / African American</option>
-              <option value="Non-Black">Non-Black</option>
-            </select>
-
-            <button id="recordBtn">Count Me In</button>
-          </div>
-
-          <!-- Consent + Info button -->
-          <div class="consent-wrap">
-            <label class="consent">
-              <input type="checkbox" id="consent" />
-              <span>
-                I consent to participating
-                <button
-                  type="button"
-                  id="infoBtn"
-                  aria-haspopup="dialog"
-                  aria-controls="infoModal"
-                  title="What does this mean?"
-                >
-                  ⓘ
-                </button>
-              </span>
-            </label>
-          </div>
+        <div class="links">
+          <a href="/project">Project Overview</a> · <a href="/about">About</a> ·
+          <a href="/privacy">Privacy</a>
         </div>
-      </div>
-
-      <div class="error" id="errorMsg"></div>
-
-      <div class="links">
-        <a href="/project">Project Overview</a> ·
-        <a href="/stats">View Stats</a> · <a href="/about">About</a> ·
-        <a href="/chains">Chain Explorer</a> .
-        <a href="/privacy">Privacy</a>
       </div>
     </div>
 
-    <!-- =========================
-         Modal markup (new)
-         ========================= -->
+    <!-- Modal markup -->
     <div
       id="infoModalBackdrop"
       class="modal-backdrop"
@@ -320,9 +153,6 @@
         }
       }
 
-      // =========================
-      // Modal logic (new)
-      // =========================
       function setupInfoModal() {
         const infoBtn = document.getElementById("infoBtn");
         const backdrop = document.getElementById("infoModalBackdrop");
@@ -338,7 +168,6 @@
           lastFocusEl = document.activeElement;
           backdrop.classList.add("is-open");
           backdrop.setAttribute("aria-hidden", "false");
-          // focus modal for accessibility
           setTimeout(() => modal.focus(), 0);
           document.body.style.overflow = "hidden";
         };
@@ -356,12 +185,10 @@
         if (closeBtn) closeBtn.addEventListener("click", closeModal);
         if (okBtn) okBtn.addEventListener("click", closeModal);
 
-        // click outside modal closes
         backdrop.addEventListener("click", (e) => {
           if (e.target === backdrop) closeModal();
         });
 
-        // escape key closes
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && backdrop.classList.contains("is-open")) {
             closeModal();
