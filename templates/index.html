@@ -14,7 +14,15 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='css/styles.css') }}"
     />
-  </head>
+    <style>
+      </style>
+  
+    <style>
+      /* Index CTA: use Count Me In button to start a chain */
+      #startChainBtn { display: none !important; }
+      #recordBtn { display: block !important; width: 100%; margin-top: 0.65rem; }
+    </style>
+</head>
 
   <body>
     <div class="container">
@@ -40,13 +48,24 @@
             </div>
 
             <div class="field-group">
-              <select id="race" required>
-                <option value="">How do you identify?</option>
-                <option value="Black">Black / African American</option>
-                <option value="Non-Black">Non-Black</option>
-              </select>
+              <button id="recordBtn" type="button"style="
+                  margin-top: 0.65rem;
+                  background: #22c55e;
+                  color: #022c22;
+                  font-weight: 800;
+                  border: none;
+                  border-radius: 14px;
+                  padding: 0.7rem 1rem;
+                  padding: 1rem 1.25rem;       /* taller button */
+  font-size: 1.05rem;          /* slightly larger text */
+                  cursor: pointer;
+                  text-transform: uppercase;
+                  letter-spacing: 0.08em;
+                  width: 100%;
+                "
+                >Count Me In</button>
 
-              <button id="recordBtn" type="button">Count Me In</button>
+             
             </div>
 
             <!-- Consent + Info button -->
@@ -74,12 +93,12 @@
 
         <div class="links">
           <a href="/project">Project Overview</a> · <a href="/about">About</a> ·
-          <a href="/privacy">Privacy</a>
+          <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a>
         </div>
       </div>
     </div>
 
-    <!-- Modal markup -->
+    <!-- Info Modal markup -->
     <div
       id="infoModalBackdrop"
       class="modal-backdrop"
@@ -141,30 +160,85 @@
       </div>
     </div>
 
+    <!-- ✅ Participant Modal markup -->
+    <div
+      id="participantModalBackdrop"
+      class="modal-backdrop"
+      role="presentation"
+      aria-hidden="true"
+    >
+      <div
+        id="participantModal"
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="participantModalTitle"
+        tabindex="-1"
+      >
+        <div class="modal-header">
+          <h2 class="modal-title" id="participantModalTitle">
+            Already Participated ✅
+          </h2>
+          <button
+            type="button"
+            class="modal-close"
+            id="participantCloseBtn"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="modal-body" id="participantModalBody">
+          <!-- injected -->
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="modal-ok" id="participantOkBtn">
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+
+    
+</html>
+
     <script>
+      // ---------- Helpers ----------
+      const $ = (id) => document.getElementById(id);
+
+      function setError(msg) {
+        const el = $("errorMsg");
+        if (el) el.textContent = msg || "";
+      }
+
+      // ---------- Participant counter ----------
       async function loadCount() {
         try {
-          const res = await fetch("/api/hits");
+          const res = await fetch("/api/hits", { cache: "no-store" });
           if (!res.ok) return;
-          const data = await res.json();
-          document.getElementById("hitCount").textContent = data.count;
+          const data = await res.json().catch(() => ({}));
+          const count = (data && (data.unique_participants ?? data.count ?? data.total_steps)) ?? 0;
+          const el = $("hitCount");
+          if (el) el.textContent = String(count);
         } catch (e) {
           console.error("Failed to load count", e);
         }
       }
 
+      // ---------- Info Modal ----------
       function setupInfoModal() {
-        const infoBtn = document.getElementById("infoBtn");
-        const backdrop = document.getElementById("infoModalBackdrop");
-        const modal = document.getElementById("infoModal");
-        const closeBtn = document.getElementById("modalCloseBtn");
-        const okBtn = document.getElementById("modalOkBtn");
-
+        const infoBtn = $("infoBtn");
+        const backdrop = $("infoModalBackdrop");
+        const modal = $("infoModal");
+        const closeBtn = $("modalCloseBtn");
+        const okBtn = $("modalOkBtn");
         if (!infoBtn || !backdrop || !modal) return;
 
         let lastFocusEl = null;
 
-        const openModal = () => {
+        const open = () => {
           lastFocusEl = document.activeElement;
           backdrop.classList.add("is-open");
           backdrop.setAttribute("aria-hidden", "false");
@@ -172,105 +246,114 @@
           document.body.style.overflow = "hidden";
         };
 
-        const closeModal = () => {
+        const close = () => {
           backdrop.classList.remove("is-open");
           backdrop.setAttribute("aria-hidden", "true");
           document.body.style.overflow = "";
-          if (lastFocusEl && typeof lastFocusEl.focus === "function") {
-            lastFocusEl.focus();
-          }
+          if (lastFocusEl && typeof lastFocusEl.focus === "function") lastFocusEl.focus();
         };
 
-        infoBtn.addEventListener("click", openModal);
-        if (closeBtn) closeBtn.addEventListener("click", closeModal);
-        if (okBtn) okBtn.addEventListener("click", closeModal);
-
+        infoBtn.addEventListener("click", open);
+        if (closeBtn) closeBtn.addEventListener("click", close);
+        if (okBtn) okBtn.addEventListener("click", close);
         backdrop.addEventListener("click", (e) => {
-          if (e.target === backdrop) closeModal();
+          if (e.target === backdrop) close();
         });
-
         document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && backdrop.classList.contains("is-open")) {
-            closeModal();
-          }
+          if (e.key === "Escape" && backdrop.classList.contains("is-open")) close();
         });
       }
 
-      async function recordVisit() {
-        const raceSelect = document.getElementById("race");
-        const race = raceSelect.value;
+      // ---------- "Already participated" Participant Modal ----------
+      function setupParticipantModal() {
+        const backdrop = $("participantModalBackdrop");
+        const modal = $("participantModal");
+        const body = $("participantModalBody");
+        const closeBtn = $("participantCloseBtn");
+        const okBtn = $("participantOkBtn");
+        if (!backdrop || !modal || !body) return null;
 
-        const consent = document.getElementById("consent");
-        const errorMsg = document.getElementById("errorMsg");
-        const btn = document.getElementById("recordBtn");
+        let lastFocusEl = null;
 
-        errorMsg.textContent = "";
-
-        if (!race) {
-          errorMsg.textContent = "Please choose how you identify.";
-          return;
-        }
-
-        if (!consent || !consent.checked) {
-          errorMsg.textContent =
-            "Please confirm consent to participate in the simulation.";
-          return;
-        }
-
-        btn.disabled = true;
-        btn.textContent = "Recording...";
-
-        const sendPayload = async (payload) => {
-          payload.race = race;
-          try {
-            const res = await fetch("/api/track", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-            });
-
-            const data = await res.json().catch(() => ({}));
-
-            if (!res.ok) {
-              errorMsg.textContent =
-                data.message || "Failed to record your step.";
-            } else {
-              await loadCount();
-              window.location.href = "/thanks";
-            }
-          } catch (e) {
-            console.error("Failed to record visit", e);
-            errorMsg.textContent = "Failed to record your step.";
-          } finally {
-            btn.disabled = false;
-            btn.textContent = "Count Me In";
-          }
+        const open = (text) => {
+          lastFocusEl = document.activeElement;
+          body.textContent = text || "Not available.";
+          backdrop.classList.add("is-open");
+          backdrop.setAttribute("aria-hidden", "false");
+          setTimeout(() => modal.focus(), 0);
+          document.body.style.overflow = "hidden";
         };
 
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              sendPayload({
-                lat: pos.coords.latitude,
-                lon: pos.coords.longitude,
-              });
-            },
-            () => {
-              sendPayload({});
-            },
-            { timeout: 5000 }
-          );
-        } else {
-          await sendPayload({});
-        }
+        const close = () => {
+          backdrop.classList.remove("is-open");
+          backdrop.setAttribute("aria-hidden", "true");
+          document.body.style.overflow = "";
+          if (lastFocusEl && typeof lastFocusEl.focus === "function") lastFocusEl.focus();
+        };
+
+        if (closeBtn) closeBtn.addEventListener("click", close);
+        if (okBtn) okBtn.addEventListener("click", close);
+        backdrop.addEventListener("click", (e) => {
+          if (e.target === backdrop) close();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && backdrop.classList.contains("is-open")) close();
+        });
+
+        return { open, close };
       }
 
-      document.addEventListener("DOMContentLoaded", () => {
-        loadCount();
-        setupInfoModal();
+      // ---------- Consent gate (checkbox must be checked) ----------
+      function setupConsentGate() {
+        const consent = $("consent");
+        const btn = $("recordBtn");
+        if (!consent || !btn) return;
 
-        const recordBtn = document.getElementById("recordBtn");
-        if (recordBtn) recordBtn.addEventListener("click", recordVisit);
+        const update = () => {
+          btn.disabled = !consent.checked;
+        };
+
+        consent.addEventListener("change", update);
+        update();
+      }
+
+      // ---------- Consent-only CTA (Count Me In) ----------
+// IMPORTANT: This button does NOT create a chain.
+// It simply routes the user to /dollar/new/1 where the chain is created
+// only when the user clicks "Record My Step".
+function startChainFromIndex() {
+  setError("");
+
+  const btn = $("recordBtn");
+  const consent = $("consent");
+
+  if (!consent || !consent.checked) {
+    setError("Please confirm consent to participate in the simulation.");
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+
+  // Route to the placeholder step. No API calls here.
+  window.location.href = "/dollar/new/1";
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+        setupInfoModal();
+        setupConsentGate();
+        window.participantModal = setupParticipantModal();
+
+        const recordBtn = $("recordBtn");
+        if (recordBtn) {
+          recordBtn.addEventListener("click", startChainFromIndex);
+        }
+
+        // Make sure start button stays hidden even if legacy markup exists
+        const startBtn = $("startChainBtn");
+        if (startBtn) startBtn.style.display = "none";
+
+        await loadCount();
+        
       });
     </script>
   </body>

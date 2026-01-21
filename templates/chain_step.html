@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -6,10 +6,10 @@
     <title>Digital Black Dollar – Step {{ step }}</title>
 
     <style>
+      /* (your CSS unchanged) */
       * {
         box-sizing: border-box;
       }
-
       html,
       body {
         width: 100%;
@@ -17,27 +17,27 @@
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;
       }
-
       body {
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
           sans-serif;
         margin: 0;
         min-height: 100vh;
         background: radial-gradient(circle at top, #facc15 0%, #0f172a 55%);
         color: #e5e7eb;
-
         display: flex;
         justify-content: center;
         align-items: center;
         padding: 1.5rem;
       }
-
       .shell {
         max-width: 880px;
         width: 100%;
         text-align: center;
       }
-
       .links {
         margin-top: 0.9rem;
         text-align: center;
@@ -51,41 +51,28 @@
       .links a:hover {
         text-decoration: underline;
       }
-
-      /* ===== Image card ===== */
       .logo-box {
         width: 100%;
         max-width: 820px;
         margin: 0 auto;
         position: relative;
         border-radius: 24px;
-
-        /* ✅ critical: clip fade + overlays to the rounded card */
         overflow: hidden;
       }
-
       .logo-box img {
         display: block;
         width: 100%;
         height: auto;
-
-        /* radius handled by logo-box now */
         border-radius: 0;
-
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
       }
-
-      /* ✅ This fades the IMAGE itself into the dark bottom */
       .logo-box::after {
         content: "";
         position: absolute;
         left: 0;
         right: 0;
         bottom: 0;
-
-        /* tweak this height to control how much fade you want */
         height: 260px;
-
         background: linear-gradient(
           to bottom,
           rgba(15, 23, 42, 0) 0%,
@@ -93,99 +80,73 @@
           rgba(15, 23, 42, 0.75) 65%,
           rgba(15, 23, 42, 0.98) 100%
         );
-
         pointer-events: none;
         z-index: 1;
       }
-
-      /* =========================================================
-         TOP OVERLAY
-      ========================================================= */
       .overlay-main {
         position: absolute;
         left: 12px;
         right: 12px;
         top: 12px;
-
         padding: 1.1rem 1.25rem;
-
         display: flex;
         flex-direction: column;
         justify-content: center;
         align-items: center;
         gap: 0.35rem;
-
         border-radius: 18px;
         background: rgba(250, 204, 21, 0.22);
         backdrop-filter: blur(10px);
-
         z-index: 3;
       }
-
       .headline {
         font-size: 1.35rem;
         font-weight: 800;
         color: #020617;
         text-shadow: 0 1px 2px rgba(248, 250, 252, 0.6);
       }
-
       .subline {
         font-size: 0.98rem;
         color: #ffffff;
         font-weight: 800;
         text-shadow: 0 1px 2px rgba(2, 6, 23, 0.55);
       }
-
       .subline strong {
         color: #ffffff;
       }
-
-      /* =========================================================
-         BOTTOM OVERLAY
-      ========================================================= */
       .overlay-bottom {
         position: absolute;
         left: 50%;
         transform: translateX(-50%);
-        bottom: 26px;
-
+        bottom: -26px;
         width: min(86%, 760px);
         padding: 1.05rem 1.2rem;
-
-        /* ✅ solid overlay; image fade handled by logo-box::after */
         background: rgba(15, 23, 42, 0.96);
         border-radius: 18px;
-
         display: flex;
         flex-direction: column;
         gap: 0.8rem;
-
         overflow: hidden;
         z-index: 4;
       }
-
       .step-label,
       .hint {
         color: #ffffff;
       }
-
       .step-label {
         font-size: 0.95rem;
         text-align: left;
         line-height: 1.35;
       }
-
       .step-label strong {
         color: #facc15;
       }
-
       .controls {
         display: flex;
         gap: 0.75rem;
         align-items: center;
         flex-wrap: wrap;
       }
-
       select,
       button {
         font-size: 16px;
@@ -194,14 +155,12 @@
         padding: 0.7rem 1rem;
         outline: none;
       }
-
       select {
         background: #020617;
         color: #e5e7eb;
         min-width: 240px;
         flex: 1;
       }
-
       button {
         border: none;
         background: #facc15;
@@ -212,12 +171,10 @@
         letter-spacing: 0.08em;
         white-space: nowrap;
       }
-
       button:disabled {
         opacity: 0.6;
         cursor: not-allowed;
       }
-
       .message {
         margin-top: 0.25rem;
         font-size: 0.92rem;
@@ -225,7 +182,6 @@
         text-align: left;
         color: #fee2e2;
       }
-
       .result-box {
         margin-top: 0.4rem;
         padding: 0.75rem 1rem;
@@ -237,7 +193,6 @@
         border: 1px solid #1f2937;
         display: none;
       }
-
       .result-box code {
         display: block;
         margin-top: 0.4rem;
@@ -247,7 +202,6 @@
         border-radius: 6px;
         word-break: break-all;
       }
-
       #infoBtn {
         margin-left: 0.35rem;
         font-weight: 800;
@@ -257,13 +211,11 @@
         color: #facc15;
         padding: 0;
       }
-
       #infoBtn:focus {
         outline: 2px solid rgba(250, 204, 21, 0.6);
         outline-offset: 3px;
         border-radius: 6px;
       }
-
       #infoPanel {
         display: none;
         margin-top: 0.55rem;
@@ -274,12 +226,10 @@
         padding: 0.85rem 1rem;
         color: #e5e7eb;
       }
-
       #infoPanel ul {
         margin: 0.35rem 0 0.6rem 1.1rem;
         padding: 0;
       }
-
       .consent-line {
         display: grid;
         grid-template-columns: 18px 1fr;
@@ -287,27 +237,155 @@
         align-items: start;
         line-height: 1.25;
       }
-
       .consent-line input[type="checkbox"] {
         margin: 0;
         width: 18px;
         height: 18px;
         transform: translateY(2px);
       }
+      .fix-box {
+        margin-top: 0.4rem;
+        padding: 0.75rem 1rem;
+        background: rgba(2, 6, 23, 0.92);
+        border-radius: 12px;
+        border: 1px solid #334155;
+        display: none;
+        text-align: left;
+      }
+      .fix-box strong {
+        color: #facc15;
+      }
+      .fix-actions {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 0.6rem;
+      }
+      .smallbtn {
+        font-size: 0.82rem;
+        padding: 0.55rem 0.75rem;
+        border-radius: 12px;
+        border: 1px solid #334155;
+        background: rgba(2, 6, 23, 0.95);
+        color: #e5e7eb;
+        cursor: pointer;
+        text-transform: none;
+        letter-spacing: 0.02em;
+        font-weight: 800;
+      }
+      .smallbtn:hover {
+        border-color: #64748b;
+      }
+      .smallbtn.primary {
+        background: #facc15;
+        color: #022c22;
+        border: none;
+      }
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(2, 6, 23, 0.75);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        z-index: 9999;
+      }
+      .modal-backdrop.is-open {
+        display: flex;
+      }
+      /* ✅ Make Share button clearly visible on desktop + wrap safely */
+      .fix-url-row {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap; /* key: allows button to drop below if needed */
+      }
 
-      /* =========================================================
-         MOBILE
-         ✅ Page scrolls
-         ✅ Overlay overlaps image (so image is behind it)
-         ✅ No internal overlay scrollbar
-      ========================================================= */
+      .fix-url {
+        flex: 1 1 320px; /* key: URL takes space but can shrink */
+        min-width: 220px;
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+
+      .smallbtn.primary,
+      .fix-btn {
+        flex: 0 0 auto;
+        display: inline-flex; /* key: prevents collapse */
+        align-items: center;
+        justify-content: center;
+        min-width: 110px;
+        height: 42px;
+        padding: 0 14px;
+        cursor: pointer;
+      }
+
+      .modal {
+        width: 100%;
+        max-width: 560px;
+        background: rgba(2, 6, 23, 0.98);
+        border: 1px solid #1f2937;
+        border-radius: 16px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        color: #e5e7eb;
+        overflow: hidden;
+      }
+      .modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid #1f2937;
+      }
+      .modal-title {
+        font-weight: 900;
+        font-size: 1rem;
+        margin: 0;
+      }
+      .modal-close {
+        background: none;
+        border: none;
+        color: #e5e7eb;
+        cursor: pointer;
+        font-size: 1.25rem;
+        line-height: 1;
+        padding: 0.25rem 0.4rem;
+        border-radius: 10px;
+      }
+      .modal-close:hover {
+        background: rgba(148, 163, 184, 0.12);
+      }
+      .modal-body {
+        padding: 1rem;
+        font-size: 0.95rem;
+        line-height: 1.35;
+      }
+      .modal-footer {
+        padding: 0.85rem 1rem;
+        border-top: 1px solid #1f2937;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+      }
+      .modal-ok {
+        border: none;
+        background: #facc15;
+        color: #022c22;
+        font-weight: 900;
+        border-radius: 12px;
+        padding: 0.6rem 0.9rem;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
       @media (max-width: 600px) {
         body {
           padding: 14px;
           align-items: flex-start;
           overflow-y: auto;
         }
-
         .overlay-main {
           left: 10px;
           right: 10px;
@@ -315,52 +393,41 @@
           border-radius: 16px;
           padding: 0.7rem 0.9rem;
         }
-
         .headline {
           font-size: 1.05rem;
           line-height: 1.15;
         }
-
         .subline {
           font-size: 0.92rem;
         }
-
-        /* ✅ Bottom overlay becomes flow content BUT overlaps image */
         .overlay-bottom {
           position: relative;
           left: auto;
           transform: none;
           width: 100%;
-
-          /* pull upward onto the image */
+          bottom: 15px;
           margin-top: -10px;
-
           border-radius: 16px;
           padding: 1.15rem 1rem;
           gap: 0.75rem;
-
           max-height: none;
           overflow: visible;
         }
-
         .controls {
           flex-direction: column;
           align-items: stretch;
           gap: 0.6rem;
         }
-
         select,
         button {
           width: 100%;
         }
-
         .links {
           margin-top: 1.25rem;
           padding-bottom: 1.25rem;
           font-size: 0.85rem;
         }
       }
-
       @supports (padding: max(0px)) {
         body {
           padding-left: max(14px, env(safe-area-inset-left));
@@ -369,10 +436,65 @@
           padding-bottom: max(14px, env(safe-area-inset-bottom));
         }
       }
+      /* ===== Desktop: fit everything in one viewport, no scroll ===== */
+      @media (min-width: 1024px) {
+        html,
+        body {
+          height: 100vh;
+          overflow: hidden;
+        }
+
+        body {
+          padding: 0 !important;
+          margin: 0;
+          display: flex;
+          justify-content: center;
+          align-items: flex-start; /* align to top, not center */
+        }
+
+        .shell {
+          max-width: 880px;
+          width: 100%;
+          margin: 0 auto;
+        }
+
+        .logo-box {
+          width: 100%;
+          margin-top: 0 !important;
+          padding-top: 0 !important;
+        }
+
+        .logo-box img {
+          height: 92vh;
+          max-height: 92vh;
+          width: 100%;
+          margin-top: -50px;
+          padding-bottom: 50;
+          object-fit: contain;
+          border-radius: 24px;
+          display: block;
+        }
+
+        .overlay-main {
+          top: 12px;
+        }
+
+        .overlay-bottom {
+          bottom: 12px !important;
+          max-height: 34vh;
+          overflow-y: hidden; /* allow internal scrolling */
+          padding-right: 1rem; /* prevent scroll bar from overlapping content */
+        }
+
+        .overlay-bottom .result-box,
+        .overlay-bottom .controls {
+          max-width: 100%;
+        }
+      }
     </style>
   </head>
 
-  <body>
+  <body data-chain-id="{{ chain_id }}" data-step="{{ step }}">
     <div>
       <div class="shell">
         <div class="logo-box">
@@ -383,10 +505,13 @@
 
           <div class="overlay-main">
             <div class="headline">You received the Digital Black Dollar</div>
+            {% if chain_id != "new" %}
+            <div class="subline">· Chain <strong>{{ chain_id }}</strong></div>
+            {% else %}
             <div class="subline">
-              Step <strong>{{ step }}</strong> · Chain
-              <strong>{{ chain_id }}</strong>
+              · Chain <strong>will be assigned after you record</strong>
             </div>
+            {% endif %}
           </div>
 
           <div class="overlay-bottom">
@@ -440,35 +565,56 @@
 
             <div class="step-label">
               Record your step, then share the
-              <strong>new link you receive</strong> with <strong>one</strong>
-              person.
+              <strong>new link you receive</strong> with
+              <strong>one</strong> person.
             </div>
+            {% if not share_only %}
+            <div id="formBox">
+              <div class="controls">
+                <select id="race" required>
+                  <option value="">How do you identify?</option>
+                  <option value="Black">Black / African American</option>
+                  <option value="Non-Black">Non-Black</option>
+                  <option value="Prefer not to say">Prefer not to say</option>
+                </select>
 
-            <div class="controls">
-              <select id="race" required>
-                <option value="">How do you identify?</option>
-                <option value="Black">Black / African American</option>
-                <option value="Non-Black">Non-Black</option>
-              </select>
+                <button id="recordBtn" type="button">Record My Step</button>
+              </div>
 
-              <button id="recordBtn">Record My Step</button>
+              <div class="step-label">
+                <label class="consent-line">
+                  <input type="checkbox" id="consent" />
+                  <span>
+                    I understand and consent to participating in this
+                    simulation.
+                  </span>
+                </label>
+              </div>
             </div>
-
-            <div class="step-label">
-              <label class="consent-line">
-                <input type="checkbox" id="consent" />
-                <span
-                  >I understand and consent to participating in this
-                  simulation.</span
-                >
-              </label>
-            </div>
+            {% endif %}
 
             <div id="message" class="message"></div>
 
-            <div class="hint" style="font-weight: 800; color: #ff4d4d">
-              Don’t re-share the link you received. Share the new link below to
-              continue the chain.
+            <div id="fixBox" class="fix-box">
+              <div>
+                This chain already moved forward. The next valid step is
+                <strong id="expectedStep">—</strong>.
+              </div>
+              <div style="margin-top: 0.4rem" class="step-label">
+                Correct link:
+                <code
+                  id="expectedUrl"
+                  style="display: block; margin-top: 0.35rem"
+                ></code>
+              </div>
+              <div class="fix-actions">
+                <button id="goBtn" class="smallbtn primary" type="button">
+                  Go to correct step
+                </button>
+                <button id="copyExpectedBtn" class="smallbtn" type="button">
+                  Share link
+                </button>
+              </div>
             </div>
 
             <div id="resultBox" class="result-box">
@@ -480,8 +626,7 @@
               <code id="nextUrl"></code>
 
               <div class="controls" style="margin-top: 0.6rem">
-                <button id="copyNextBtn" type="button">Copy Link</button>
-                <button id="shareNextBtn" type="button">Share…</button>
+                <button id="shareNextBtn" type="button">Share Link</button>
               </div>
             </div>
           </div>
@@ -494,146 +639,488 @@
       </div>
     </div>
 
+    <div
+      id="participantModalBackdrop"
+      class="modal-backdrop"
+      role="presentation"
+      aria-hidden="true"
+    >
+      <div
+        id="participantModal"
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="participantModalTitle"
+        tabindex="-1"
+      >
+        <div class="modal-header">
+          <h2 class="modal-title" id="participantModalTitle">
+            Already Participated ✅
+          </h2>
+          <button
+            type="button"
+            class="modal-close"
+            id="participantCloseBtn"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="modal-body" id="participantModalBody"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="modal-ok" id="participantOkBtn">
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+
     <script>
-      const chainId = "{{ chain_id }}";
-      const step = {{ step | int }};
-
-      const recordBtn = document.getElementById("recordBtn");
-      const raceSelect = document.getElementById("race");
-      const consentEl = document.getElementById("consent");
-
-      const infoBtn = document.getElementById("infoBtn");
-      const infoPanel = document.getElementById("infoPanel");
-
-      const messageEl = document.getElementById("message");
-      const resultBox = document.getElementById("resultBox");
-      const nextUrlEl = document.getElementById("nextUrl");
-
-      const copyNextBtn = document.getElementById("copyNextBtn");
-      const shareNextBtn = document.getElementById("shareNextBtn");
-
-      function toggleInfoPanel() {
-        if (!infoBtn || !infoPanel) return;
-        const isOpen = infoPanel.style.display === "block";
-        infoPanel.style.display = isOpen ? "none" : "block";
-        infoBtn.setAttribute("aria-expanded", String(!isOpen));
-      }
-
-      function setMessage(text, ok = false) {
-        messageEl.style.color = ok ? "#bbf7d0" : "#fee2e2";
-        messageEl.textContent = text || "";
-      }
-
-      async function sendPayload(payload) {
-        payload.chain_id = chainId;
-        payload.step = step;
-        payload.race = raceSelect.value;
-
-        try {
-          const res = await fetch("/api/chain/track", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          });
-
-          const data = await res.json().catch(() => ({}));
-
-          if (!res.ok || data.status !== "ok") {
-            setMessage(data.message || "Could not record your step.");
-            return;
+          function toAbsoluteUrl(u) {
+            if (!u) return "";
+            try {
+              return new URL(u, window.location.origin).toString();
+            } catch (e) {
+              if (typeof u === "string" && u.startsWith("/"))
+                return window.location.origin + u;
+              return u;
+            }
           }
 
-          setMessage("Your step has been recorded. Thank you.", true);
-
-          if (data.next_url) {
-            nextUrlEl.textContent = data.next_url;
-            resultBox.style.display = "block";
-          } else {
-            resultBox.style.display = "none";
+          async function shareUrlNative(url, title, text) {
+            if (!url) return false;
+            if (navigator.share) {
+              try {
+                await navigator.share({
+                  title: title || "Digital Black Dollar",
+                  text: text || "Continue the chain using this link:",
+                  url,
+                });
+                return true;
+              } catch (e) {
+                // user canceled or share failed
+              }
+            }
+            return false;
           }
-        } catch (e) {
-          console.error("Failed to record chain step", e);
-          setMessage("Something went wrong recording your step.");
-        } finally {
-          recordBtn.disabled = false;
-          recordBtn.textContent = "Record My Step";
-        }
-      }
 
-      function recordStep() {
-        setMessage("");
-        resultBox.style.display = "none";
+          async function copyViaButton(url, btnEl) {
+            if (!url || !btnEl) return;
+            try {
+              await navigator.clipboard.writeText(url);
+              const old = btnEl.textContent;
+              btnEl.textContent = "Copied!";
+              setTimeout(() => (btnEl.textContent = old), 1200);
+            } catch (e) {
+              const ta = document.createElement("textarea");
+              ta.value = url;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+              const old = btnEl.textContent;
+              btnEl.textContent = "Copied!";
+              setTimeout(() => (btnEl.textContent = old), 1200);
+            }
+          }
 
-        if (!raceSelect.value) {
-          setMessage("Please choose how you identify.");
-          return;
-        }
+          // Chain + step from DOM (avoids Jinja inside JS, keeps editors happy)
+          function parseFromPath() {
+            const parts = window.location.pathname.split("/").filter(Boolean);
+            const idx = parts.indexOf("dollar");
+            if (idx >= 0 && parts.length >= idx + 3) {
+              return { chain: parts[idx + 1], step: Number(parts[idx + 2]) || 1 };
+            }
+            return { chain: "", step: 1 };
+          }
 
-        if (!consentEl || !consentEl.checked) {
-          setMessage("Please confirm consent to participate in the simulation.");
-          return;
-        }
+          const domChain =
+            document.body && document.body.dataset
+              ? document.body.dataset.chainId || ""
+              : "";
+          const domStepRaw =
+            document.body && document.body.dataset
+              ? Number(document.body.dataset.step)
+              : NaN;
 
-        recordBtn.disabled = true;
-        recordBtn.textContent = "Recording...";
+          let chainId = domChain;
+          const step =
+            Number.isFinite(domStepRaw) && domStepRaw > 0 ? domStepRaw : 1;
 
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              sendPayload({
-                lat: pos.coords.latitude,
-                lon: pos.coords.longitude,
-              });
-            },
-            () => {
-              sendPayload({});
-            },
-            { timeout: 5000 }
-          );
-        } else {
-          sendPayload({});
-        }
-      }
+          if (!chainId) {
+            const p = parseFromPath();
+            chainId = p.chain || "new";
+          }
 
-      async function copyNextLink() {
-        const url = (nextUrlEl.textContent || "").trim();
-        if (!url) return;
+          const recordBtn = document.getElementById("recordBtn");
+          const raceSelect = document.getElementById("race");
+          const consentEl = document.getElementById("consent");
 
-        try {
-          await navigator.clipboard.writeText(url);
-          setMessage("Copied. Send it to one person.", true);
-        } catch (e) {
-          setMessage("Couldn’t auto-copy. Highlight and copy the link above.");
-        }
-      }
+          const infoBtn = document.getElementById("infoBtn");
+          const infoPanel = document.getElementById("infoPanel");
 
-      async function shareNextLink() {
-        const url = (nextUrlEl.textContent || "").trim();
-        if (!url) return;
+          const messageEl = document.getElementById("message");
+          const resultBox = document.getElementById("resultBox");
+          const nextUrlEl = document.getElementById("nextUrl");
+          const shareNextBtn = document.getElementById("shareNextBtn");
 
-        if (navigator.share) {
-          try {
-            await navigator.share({
-              title: "Digital Black Dollar (Simulation)",
-              text: "Record your step and pass it to one person:",
-              url,
+          const fixBox = document.getElementById("fixBox");
+          const expectedStepEl = document.getElementById("expectedStep");
+          const expectedUrlEl = document.getElementById("expectedUrl");
+          const goBtn = document.getElementById("goBtn");
+          const copyExpectedBtn = document.getElementById("copyExpectedBtn");
+
+          // ✅ Per-chain lock so refresh doesn't re-enable (chainId may change from "new" -> real id)
+          const stepLockKey = () => `bd_chain_${chainId}_recorded_lock`;
+          const stepLockedAtKey = () => `bd_chain_${chainId}_recorded_at`;
+
+          function toggleInfoPanel() {
+            if (!infoBtn || !infoPanel) return;
+            const isOpen = infoPanel.style.display === "block";
+            infoPanel.style.display = isOpen ? "none" : "block";
+            infoBtn.setAttribute("aria-expanded", String(!isOpen));
+          }
+
+          function setMessage(text, ok = false) {
+            messageEl.style.color = ok ? "#bbf7d0" : "#fee2e2";
+            messageEl.textContent = text || "";
+          }
+
+          function buildStepUrl(chain, s) {
+            return `${window.location.origin}/dollar/${encodeURIComponent(
+              chain,
+            )}/${s}`;
+          }
+
+          function lockRecordButton(label = "Step Recorded ✅") {
+            if (!recordBtn) return;
+            recordBtn.disabled = true;
+            recordBtn.textContent = label;
+            recordBtn.setAttribute("aria-disabled", "true");
+            recordBtn.style.pointerEvents = "";
+
+            localStorage.setItem(stepLockKey(), "1");
+            localStorage.setItem(stepLockedAtKey(), new Date().toISOString());
+          }
+
+          function unlockRecordButton() {
+            if (!recordBtn) return;
+            recordBtn.disabled = false;
+            recordBtn.textContent = "Record My Step";
+            recordBtn.removeAttribute("aria-disabled");
+            recordBtn.style.pointerEvents = "";
+          }
+
+          function hydrateLockFromStorage() {
+            // If chainId wasn't resolved properly, don't apply a global lock that bricks the UI.
+            if (typeof chainId !== "string" || chainId.includes("{")) return;
+            const locked = localStorage.getItem(stepLockKey()) === "1";
+            if (locked) {
+              lockRecordButton("Already Recorded ✅");
+              setMessage(
+                "This device already recorded a step in this chain. Wait for the next one.",
+                false,
+              );
+            }
+          }
+
+          function showExpectedStep(expectedStep) {
+            const s = Number(expectedStep);
+            if (!Number.isFinite(s) || s < 1) return;
+
+            const correctUrl = buildStepUrl(chainId, s);
+
+            expectedStepEl.textContent = String(s);
+            expectedUrlEl.textContent = correctUrl;
+            fixBox.style.display = "block";
+
+            setMessage(
+              `This chain is currently on step ${s}. Use the correct link below.`,
+              false,
+            );
+          }
+
+          async function copyText(txt) {
+            try {
+              await navigator.clipboard.writeText(txt);
+              setMessage("Copied. Send it to one person.", true);
+            } catch (e) {
+              setMessage("Couldn’t auto-copy. Highlight and copy the link.", false);
+            }
+          }
+
+          function setupParticipantModal() {
+            const backdrop = document.getElementById("participantModalBackdrop");
+            const modal = document.getElementById("participantModal");
+            const closeBtn = document.getElementById("participantCloseBtn");
+            const okBtn = document.getElementById("participantOkBtn");
+            const body = document.getElementById("participantModalBody");
+
+            if (!backdrop || !modal || !body) return null;
+
+            let lastFocusEl = null;
+
+            const open = (message) => {
+              lastFocusEl = document.activeElement;
+              body.textContent = message || "";
+              backdrop.classList.add("is-open");
+              backdrop.setAttribute("aria-hidden", "false");
+              setTimeout(() => modal.focus(), 0);
+              document.body.style.overflow = "hidden";
+            };
+
+            const close = () => {
+              backdrop.classList.remove("is-open");
+              backdrop.setAttribute("aria-hidden", "true");
+              document.body.style.overflow = "";
+              if (lastFocusEl && typeof lastFocusEl.focus === "function") {
+                lastFocusEl.focus();
+              }
+            };
+
+            if (closeBtn) closeBtn.addEventListener("click", close);
+            if (okBtn) okBtn.addEventListener("click", close);
+
+            backdrop.addEventListener("click", (e) => {
+              if (e.target === backdrop) close();
             });
-            return;
-          } catch (e) {}
-        }
 
-        await copyNextLink();
-      }
+            document.addEventListener("keydown", (e) => {
+              if (e.key === "Escape" && backdrop.classList.contains("is-open")) {
+                close();
+              }
+            });
 
-      document.addEventListener("DOMContentLoaded", () => {
-        if (infoBtn) infoBtn.addEventListener("click", toggleInfoPanel);
-        recordBtn.addEventListener("click", recordStep);
+            return { open, close };
+          }
 
-        if (copyNextBtn) copyNextBtn.addEventListener("click", copyNextLink);
+          let participantModal = null;
 
-        if (shareNextBtn) {
-          if (!navigator.share) shareNextBtn.style.display = "none";
-          shareNextBtn.addEventListener("click", shareNextLink);
+          async function sendPayload(payload) {
+            payload.chain_id = chainId;
+            payload.step = step;
+            payload.race = raceSelect.value;
+
+            try {
+              const res = await fetch("/api/chain/track", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+              });
+
+              const data = await res.json().catch(() => ({}));
+
+              // Unknown chain_id (your backend returns 400)
+              if (
+                res.status === 400 &&
+                data &&
+                (data.message || "").toLowerCase().includes("unknown chain_id")
+              ) {
+                resultBox.style.display = "none";
+                fixBox.style.display = "none";
+                setMessage(
+                  "This chain link is invalid or expired (unknown chain id). Ask the sender for a fresh link.",
+                  false,
+                );
+                unlockRecordButton();
+                return;
+              }
+
+              // Already participated from this device in this chain
+              if (res.status === 409 && data && data.your_step) {
+                resultBox.style.display = "none";
+                fixBox.style.display = "none";
+
+                const text =
+                  "This device already participated in this chain. Wait for the next one.";
+
+                lockRecordButton("Already Recorded ✅");
+
+                if (participantModal) participantModal.open(text);
+                else setMessage(text, false);
+
+                return;
+              }
+
+              // Wrong step (chain moved forward / stampede to same link)
+              if (res.status === 409 && data && data.expected_step) {
+                resultBox.style.display = "none";
+                showExpectedStep(data.expected_step);
+                unlockRecordButton(); // allow them to retry after navigating
+                return;
+              }
+
+              // If backend provides an expected_url (e.g., already participated), show it so it can be shared.
+              if ((!res.ok || data.status !== "ok") && data && data.expected_url) {
+                const abs = toAbsoluteUrl(data.expected_url);
+                if (nextUrlEl) nextUrlEl.textContent = abs;
+                if (resultBox) resultBox.style.display = "block";
+              }
+
+              if (!res.ok || data.status !== "ok") {
+                setMessage(data.message || "Could not record your step.");
+                unlockRecordButton();
+                return;
+              }
+
+              // SUCCESS
+              setMessage("Your step has been recorded. Thank you.", true);
+
+              // If this was a "new" link, server assigns a real chain_id now.
+              if (data.chain_id) {
+                chainId = data.chain_id;
+                // Update the on-screen chain label (optional)
+                const sublineStrong = document.querySelector(
+                  ".overlay-main .subline strong",
+                );
+                if (
+                  sublineStrong &&
+                  sublineStrong.textContent.includes("assigned")
+                ) {
+                  sublineStrong.textContent = chainId;
+                }
+              }
+
+              lockRecordButton("Step Recorded ✅");
+              fixBox.style.display = "none";
+              const formBox = document.getElementById("formBox");
+              if (formBox) {
+                formBox.style.display = "none";
+              }
+
+              const nextLink =
+                data.next_url ||
+                data.nextUrl ||
+                data.url ||
+                data.first_url ||
+                data.firstUrl ||
+                "";
+              if (nextLink) {
+                nextUrlEl.textContent = toAbsoluteUrl(nextLink);
+                resultBox.style.display = "block";
+              } else {
+                resultBox.style.display = "none";
+              }
+            } catch (e) {
+              console.error("Failed to record chain step", e);
+              setMessage("Something went wrong recording your step.");
+              unlockRecordButton();
+            }
+          }
+
+          function recordStep() {
+            if (localStorage.getItem(stepLockKey()) === "1") {
+              // hard stop: already recorded earlier on this device
+              return;
+            }
+
+            setMessage("");
+            resultBox.style.display = "none";
+            fixBox.style.display = "none";
+
+            if (!raceSelect.value) {
+              setMessage("Please choose how you identify.");
+              return;
+            }
+
+            if (!consentEl || !consentEl.checked) {
+              setMessage(
+                "Please confirm consent to participate in the simulation.",
+              );
+              return;
+            }
+
+            recordBtn.disabled = true;
+            recordBtn.textContent = "Recording...";
+
+            if (navigator.geolocation) {
+              navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                  sendPayload({
+                    lat: pos.coords.latitude,
+                    lon: pos.coords.longitude,
+                  });
+                },
+                () => {
+                  sendPayload({});
+                },
+                { timeout: 5000 },
+              );
+            } else {
+              sendPayload({});
+            }
+          }
+
+          async function shareNextLink() {
+            const url = (nextUrlEl.textContent || "").trim();
+            if (!url) return;
+
+            const abs = toAbsoluteUrl(url);
+            const shared = await shareUrlNative(
+              abs,
+              "Digital Black Dollar (Simulation)",
+              "Record your step and pass it to one person:",
+            );
+            if (!shared) {
+              await copyViaButton(abs, shareNextBtn);
+            }
+          }
+
+          document.addEventListener("DOMContentLoaded", () => {
+            participantModal = setupParticipantModal();
+
+            hydrateLockFromStorage();
+
+            if (infoBtn) infoBtn.addEventListener("click", toggleInfoPanel);
+            if (recordBtn) recordBtn.addEventListener("click", recordStep);
+
+            if (shareNextBtn) {
+              shareNextBtn.addEventListener("click", shareNextLink);
+            }
+
+            if (goBtn) {
+              goBtn.addEventListener("click", () => {
+                const url = (expectedUrlEl.textContent || "").trim();
+                if (url) window.location.href = url;
+              });
+            }
+
+            if (copyExpectedBtn) {
+              copyExpectedBtn.addEventListener("click", async () => {
+                const url = (expectedUrlEl.textContent || "").trim();
+                if (!url) return;
+                const shared = await shareUrlNative(
+                  toAbsoluteUrl(url),
+                  "Digital Black Dollar (Simulation)",
+                  "Use the newest valid step link:",
+                );
+                if (!shared) {
+                  await copyViaButton(toAbsoluteUrl(url), copyExpectedBtn);
+                }
+              });
+            }
+          });
+          // Safely assign values from Flask context to JS variables
+
+      const isShareOnly = {{ share_only|default(false)|tojson }};
+      const shareUrlFromServer = {{ (share_url or "")|tojson }};
+
+      window.addEventListener("DOMContentLoaded", () => {
+        if (isShareOnly && shareUrlFromServer) {
+          const resultBox = document.getElementById("resultBox");
+          const nextUrlEl = document.getElementById("nextUrl");
+          const shareBtn = document.getElementById("shareNextBtn");
+
+          if (resultBox && nextUrlEl) {
+            resultBox.style.display = "block";
+            nextUrlEl.textContent = shareUrlFromServer;
+          }
+
+          shareBtn?.addEventListener("click", () =>
+            copyText(shareUrlFromServer)
+          );
         }
       });
     </script>

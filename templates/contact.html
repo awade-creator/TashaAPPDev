@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Contact – Collaborative Economics</title>
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/styles.css') }}"
+    />
+    <style>
+      .page {
+        width: min(900px, 100%);
+        margin: 0 auto;
+        padding: 1.25rem 1rem 2rem;
+        text-align: left;
+      }
+
+      .page-card {
+        background: rgba(2, 6, 23, 0.75);
+        border: 1px solid rgba(148, 163, 184, 0.18);
+        border-radius: 20px;
+        padding: 1.25rem;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+        backdrop-filter: blur(10px);
+      }
+
+      h1 {
+        margin: 0 0 0.25rem 0;
+        font-size: 1.35rem;
+      }
+
+      .sub {
+        margin: 0 0 1rem 0;
+        color: #cbd5e1;
+        font-size: 0.95rem;
+        line-height: 1.35;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.9rem;
+        margin-top: 0.9rem;
+      }
+
+      .form-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+      }
+
+      label {
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: #e5e7eb;
+      }
+
+      input,
+      textarea {
+        width: 100%;
+        padding: 0.75rem 0.9rem;
+        border-radius: 14px;
+        border: 2px solid #334155;
+        background: rgba(2, 6, 23, 0.9);
+        color: #e5e7eb;
+        outline: none;
+        font-size: 16px; /* iOS zoom prevention */
+      }
+
+      input:focus,
+      textarea:focus {
+        border-color: #38bdf8;
+      }
+
+      textarea {
+        min-height: 140px;
+        resize: vertical;
+      }
+
+      .full {
+        grid-column: 1 / -1;
+      }
+
+      .consent {
+        display: flex;
+        gap: 0.55rem;
+        align-items: flex-start;
+        font-size: 0.88rem;
+        color: #cbd5e1;
+        line-height: 1.25;
+      }
+
+      .consent input {
+        margin-top: 0.2rem;
+      }
+
+      .actions {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        justify-content: flex-end;
+        margin-top: 0.9rem;
+      }
+
+      .btn-primary {
+        background: #fdca17;
+        color: #022c22;
+        font-weight: 800;
+        border: none;
+        border-radius: 14px;
+        padding: 0.85rem 1.1rem;
+        cursor: pointer;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+
+      .btn-primary:hover {
+        filter: brightness(0.98);
+      }
+
+      .status {
+        margin-top: 0.85rem;
+        padding: 0.85rem;
+        border-radius: 14px;
+        font-weight: 700;
+      }
+
+      .status.success {
+        background: rgba(34, 197, 94, 0.12);
+        border: 1px solid rgba(34, 197, 94, 0.25);
+        color: #bbf7d0;
+      }
+
+      .status.error {
+        background: rgba(239, 68, 68, 0.12);
+        border: 1px solid rgba(239, 68, 68, 0.25);
+        color: #fecaca;
+      }
+
+      .nav-links {
+        margin-top: 1.1rem;
+        text-align: center;
+      }
+      .nav-links a {
+        color: #f97316;
+        font-weight: 700;
+        text-decoration: none;
+        padding: 0.35rem 0.55rem;
+        border-radius: 12px;
+        display: inline-block;
+      }
+      .nav-links a:hover {
+        text-decoration: underline;
+      }
+
+      @media (max-width: 720px) {
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="page">
+      <div class="page-card">
+        <h1>Contact Us</h1>
+        <p class="sub">
+          Send a message about the project, partnerships, press, or feedback.
+          We’ll respond as soon as we can.
+        </p>
+
+        {% if success %}
+        <div class="status success">
+          Message sent. Thank you — we’ll get back to you.
+        </div>
+        {% endif %} {% if error %}
+        <div class="status error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="{{ url_for('contact') }}">
+          <div class="form-grid">
+            <div class="form-row">
+              <label for="name">Name *</label>
+              <input
+                id="name"
+                name="name"
+                type="text"
+                required
+                value="{{ form.get('name','') }}"
+              />
+            </div>
+
+            <div class="form-row">
+              <label for="email">Email *</label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                value="{{ form.get('email','') }}"
+              />
+            </div>
+
+            <div class="form-row full">
+              <label for="subject">Subject</label>
+              <input
+                id="subject"
+                name="subject"
+                type="text"
+                value="{{ form.get('subject','') }}"
+              />
+            </div>
+
+            <div class="form-row full">
+              <label for="message">Message *</label>
+              <textarea id="message" name="message" required>
+{{ form.get('message','') }}</textarea
+              >
+            </div>
+
+            <div class="form-row full">
+              <label class="consent">
+                <input type="checkbox" name="consent" {% if form.get('consent')
+                == 'on' %}checked{% endif %} />
+                <span
+                  >I consent to being contacted back about this message.</span
+                >
+              </label>
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Send Message</button>
+          </div>
+        </form>
+
+        <div class="nav-links">
+          <a href="/project">Project Overview</a> · <a href="/about">About</a> ·
+          <a href="/privacy">Privacy</a> ·
+          <a href="/">Home</a>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

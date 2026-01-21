@@ -97,6 +97,15 @@
         cursor: not-allowed;
       }
 
+      /* NEW: danger reset button */
+      .dangerbtn {
+        background: #ef4444;
+        color: #ffffff;
+      }
+      .dangerbtn:hover {
+        filter: brightness(1.05);
+      }
+
       .pill {
         display: inline-block;
         padding: 0.25rem 0.55rem;
@@ -145,7 +154,7 @@
         font-size: 0.85rem;
       }
 
-      /* NEW: small buttons + little KPI badges inside timeline items */
+      /* small buttons + little KPI badges inside timeline items */
       .step-actions {
         display: flex;
         gap: 0.5rem;
@@ -254,6 +263,11 @@
         <div class="row">
           <select id="chainSelect" aria-label="Select chain"></select>
           <button id="refreshBtn" type="button">Refresh</button>
+
+          <!-- NEW: reset Phase 1 + Phase 2 -->
+          <button id="resetAllBtn" type="button" class="dangerbtn">
+            Reset All Data
+          </button>
         </div>
       </div>
       <div id="msg" class="msg"></div>
@@ -272,7 +286,6 @@
           <div class="muted" id="chainMeta"></div>
         </div>
 
-        <!-- NEW: chain detail KPIs + export -->
         <div
           class="row"
           style="gap: 0.6rem; margin: 0.5rem 0 0.75rem; flex-wrap: wrap"
@@ -289,7 +302,6 @@
           </button>
         </div>
 
-        <!-- NEW: identity breakdown -->
         <div class="card" style="padding: 0.75rem; margin-bottom: 0.75rem">
           <div class="muted" style="margin-bottom: 0.4rem">
             Identity Breakdown
@@ -323,6 +335,8 @@
               <th>Time (UTC)</th>
               <th>Identity</th>
               <th>Approx. Location</th>
+              <th>City</th>
+              <th>State/ Region</th>
               <th>Has Geo?</th>
             </tr>
           </thead>
@@ -339,6 +353,7 @@
     <script>
       const chainSelect = document.getElementById("chainSelect");
       const refreshBtn = document.getElementById("refreshBtn");
+      const resetAllBtn = document.getElementById("resetAllBtn");
       const msg = document.getElementById("msg");
 
       const totalChainsEl = document.getElementById("totalChains");
@@ -468,6 +483,45 @@
         setMsg("CSV exported.", true);
       }
 
+      async function resetAllData() {
+        // Double-confirm to avoid accidental nukes
+        const ok = confirm(
+          "This will permanently clear ALL data (Phase 1 + Phase 2).\n\nContinue?"
+        );
+        if (!ok) return;
+
+        const typed = prompt("Type RESET to confirm clearing ALL data:");
+        if (!typed || typed.trim().toUpperCase() !== "RESET") {
+          setMsg("Reset canceled.", false);
+          return;
+        }
+
+        resetAllBtn.disabled = true;
+        const oldText = resetAllBtn.textContent;
+        resetAllBtn.textContent = "RESETTING...";
+
+        setMsg("Clearing Phase 1 + Phase 2 data...", true);
+
+        try {
+          const res = await fetch("/api/reset", { method: "POST" });
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok || data.status !== "ok") {
+            setMsg(data.message || "Reset failed.", false);
+            return;
+          }
+
+          setMsg("✅ All data cleared. Reloading…", true);
+          setTimeout(() => window.location.reload(), 650);
+        } catch (e) {
+          console.error(e);
+          setMsg("Reset failed (network/server error).", false);
+        } finally {
+          resetAllBtn.disabled = false;
+          resetAllBtn.textContent = oldText;
+        }
+      }
+
       async function loadSummary(selectChainId = null) {
         setMsg("");
         chainSelect.innerHTML = "";
@@ -494,7 +548,6 @@
           chainLabel.textContent = "";
           chainMeta.textContent = "";
 
-          // reset detail widgets
           sumStepsEl.textContent = "0";
           sumFirstEl.textContent = "—";
           sumLastEl.textContent = "—";
@@ -547,7 +600,6 @@
           chainMeta.textContent = `Steps logged: ${steps.length}`;
         }
 
-        // DETAIL KPIs
         const firstTs = steps.length ? steps[0].timestamp : null;
         const lastTs = steps.length ? steps[steps.length - 1].timestamp : null;
         const d1 = parseTs(firstTs);
@@ -562,7 +614,6 @@
         sumDurationEl.textContent = fmtDuration(durMs);
         sumGeoEl.textContent = String(geoCount);
 
-        // Identity Breakdown
         const counts = {};
         for (const s of steps) {
           const key = s.race || "—";
@@ -576,11 +627,9 @@
           ? breakdownParts.join(" · ")
           : "—";
 
-        // Export CSV
         exportBtn.disabled = steps.length === 0;
         exportBtn.onclick = () => exportChainCsv(chainId, steps);
 
-        // Timeline (with step-to-step delta + actions)
         timelineEl.innerHTML = "";
         if (!steps.length) {
           timelineEl.innerHTML = `<div class="muted">No steps yet.</div>`;
@@ -644,7 +693,6 @@
           }
         }
 
-        // Raw table
         rowsEl.innerHTML = "";
         for (const s of steps) {
           const tr = document.createElement("tr");
@@ -653,13 +701,14 @@
             <td>${s.step}</td>
             <td>${fmtDate(s.timestamp)}</td>
             <td>${s.race || "—"}</td>
+            <td>${s.city || "—"}</td>
+            <td>${s.region || "—"}</td>
             <td>${approxLoc(s)}</td>
             <td>${geo ? "Yes" : "No"}</td>
           `;
           rowsEl.appendChild(tr);
         }
 
-        // Map path
         clearMap();
 
         const points = steps
@@ -705,6 +754,8 @@
           await loadSummary(chainSelect.value);
           setMsg("Refreshed.", true);
         });
+
+        resetAllBtn.addEventListener("click", resetAllData);
       });
     </script>
   </body>
