@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+
     <title>Collaborative Economics – Black Dollar Circulation Project</title>
 
     <link
@@ -13,240 +14,124 @@
       rel="stylesheet"
       href="{{ url_for('static', filename='css/styles.css') }}"
     />
-
     <style>
-      /* Footer links orange */
-      .links a {
-        color: #f97316;
-        font-weight: 600;
-        text-decoration: none;
-      }
-      .links a:hover {
-        text-decoration: underline;
-      }
-
-      /* Consent text size */
-      .consent-wrap {
-        margin-top: 0.6rem;
-        text-align: left;
-        font-size: 0.8rem;
-      }
-      .consent {
-        display: flex;
-        gap: 0.5rem;
-        align-items: flex-start;
-        line-height: 1.1;
-      }
-      .consent input[type="checkbox"] {
-        margin-top: 0.2rem;
-      }
-
-      /* Info button */
-      #infoBtn {
-        margin-left: 0.35rem;
-        font-weight: 700;
-        background: none;
-        border: none;
-        cursor: pointer;
-        color: #facc15;
-        padding: 0;
-      }
-      #infoBtn:focus {
-        outline: 2px solid rgba(250, 204, 21, 0.6);
-        outline-offset: 3px;
-        border-radius: 6px;
-      }
-
-      /* =========================
-         Modal (new)
-         ========================= */
-      .modal-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(2, 6, 23, 0.75);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 1rem;
-        z-index: 9999;
-      }
-
-      .modal-backdrop.is-open {
-        display: flex;
-      }
-
-      .modal {
-        width: 100%;
-        max-width: 520px;
-        background: rgba(2, 6, 23, 0.98);
-        border: 1px solid #1f2937;
-        border-radius: 16px;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-        color: #e5e7eb;
-        overflow: hidden;
-      }
-
-      .modal-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 0.9rem 1rem;
-        border-bottom: 1px solid #1f2937;
-      }
-
-      .modal-title {
-        font-weight: 800;
-        font-size: 1rem;
-        margin: 0;
-      }
-
-      .modal-close {
-        background: none;
-        border: none;
-        color: #e5e7eb;
-        cursor: pointer;
-        font-size: 1.25rem;
-        line-height: 1;
-        padding: 0.25rem 0.4rem;
-        border-radius: 10px;
-      }
-      .modal-close:hover {
-        background: rgba(148, 163, 184, 0.12);
-      }
-      .modal-close:focus {
-        outline: 2px solid rgba(250, 204, 21, 0.6);
-        outline-offset: 2px;
-      }
-
-      .modal-body {
-        padding: 1rem;
-        font-size: 0.9rem;
-        line-height: 1.35;
-      }
-
-      .modal-body ul {
-        margin: 0.35rem 0 0.8rem 1.1rem;
-        padding: 0;
-      }
-
-      .modal-body strong {
-        color: #facc15;
-      }
-
-      .modal-footer {
-        padding: 0.85rem 1rem;
-        border-top: 1px solid #1f2937;
-        display: flex;
-        justify-content: flex-end;
-        gap: 0.5rem;
-      }
-
-      .modal-ok {
-        border: none;
-        background: #facc15;
-        color: #022c22;
-        font-weight: 800;
-        border-radius: 12px;
-        padding: 0.6rem 0.9rem;
-        cursor: pointer;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-      }
-
-      .modal-ok:focus {
-        outline: 2px solid rgba(250, 204, 21, 0.6);
-        outline-offset: 3px;
-      }
-
-      /* Mobile-friendly tweaks */
-      @media (max-width: 600px) {
-        .field-group {
-          display: flex;
-          flex-direction: column;
-          gap: 0.65rem;
-          align-items: stretch;
-        }
-        .field-group select,
-        .field-group button {
-          width: 100%;
-        }
-        .consent-wrap {
-          font-size: 0.7rem;
-        }
-        @media (max-width: 600px) {
-          .overlay-bottom {
-            position: static; /* let it flow normally on small screens */
-            border-radius: 0 0 24px 24px;
-          }
-        }
-      }
+      </style>
+  
+    <style>
+      /* Index CTA: use Count Me In button to start a chain */
+      #startChainBtn { display: none !important; }
+      #recordBtn { display: block !important; width: 100%; margin-top: 0.65rem; }
     </style>
-  </head>
+    
+</head>
 
   <body>
-    <div class="wrapper">
-      <div class="logo-form">
-        <img
-          src="{{ url_for('static', filename='images/Collab_Eco.png') }}"
-          alt="Collaborative Economics Logo"
-        />
+    <div class="container">
+      <div class="wrapper" >
+        <div class="logo-form" >
+          <img
+            src="{{ url_for('static', filename='images/Collab_Eco.png') }}"
+            alt="Collaborative Economics Logo"
+          />
 
-        <div class="overlay1">
-          <div class="counter">
-            <a href="/project" class="top-link">
-              Black Dollar Circulation <br />
-              Simulation Research Project
-            </a>
+<div class="overlay1" >
+  <div class="counter">
+    <a href="/project" class="top-link" style="font-size: 1.2rem;color: #111;">
+      Black Dollar Circulation <br />
+      Simulation Research Project
+    </a>
+  </div>
+</div>
+
+<div class="overlay1" style="margin-top: 50px;">
+  <div class="counter" id="frontpage">
+    <p style="
+      font-family: 'Inter', Arial, sans-serif;
+
+      line-height: 1.0;
+      color: #111;
+      max-width: 720px;
+      margin: 0 auto;
+      text-align: justify;
+    ">
+      This project highlights a simple but powerful truth: our communities are not lacking resources. 
+      The challenge has been how those resources move. When dollars circulate with intention—when we invest
+      in each other—we gain the power to organize, collaborate, and create the systems we need. Through collective action, 
+      communities can build stability, opportunity, and lasting growth together.
+
+      <br>
+      <br>
+      Please visit 
+      <a href="https://youtu.be/y5pCvcNMwec?si=HMqcNmVFfo3CMzV4" style="text-decoration: none; display: inline-flex; align-items: center; gap: 5px;"> <img src="https://www.youtube.com/s/desktop/d743f786/img/favicon.ico" 
+         alt="YouTube" 
+         style="width: 18px; height: 20px;" id="frontpage"></a>
+      to learn more about this project.
+    </p>
+
+<div style="text-align:center;font-weight: normal;" id="responsive-spacer">
+  This is a secure site.<br> No personal identifying information is collected.
+</div>
+  </div>
+
+</div>
+
+          <div class="overlay" style="margin-top: 1.0rem;">
+            <div class="counter">
+              Participants: <span id="hitCount">0</span>
+            </div>
+
+            <div class="field-group">
+              <button id="recordBtn" type="button"style="
+                  margin-top: 0.65rem;
+                  background: #22c55e;
+                  color: #022c22;
+                  font-weight: 800;
+                  border: none;
+                  border-radius: 14px;
+                  padding: 0.7rem 1rem;
+                  padding: 1rem 1.25rem;       /* taller button */
+                   font-size: 1.05rem;          /* slightly larger text */
+                  cursor: pointer;
+                  text-transform: uppercase;
+                  letter-spacing: 0.08em;
+                  width: 100%;
+                "
+                >Count Me In</button>
+
+             
+            </div>
+
+            <!-- Consent + Info button -->
+            <div class="consent-wrap">
+              <label class="consent">
+                <input type="checkbox" id="consent" />
+                <span>
+                  I consent to participating
+                  <button
+                    type="button"
+                    id="infoBtn"
+                    aria-haspopup="dialog"
+                    aria-controls="infoModal"
+                    title="What does this mean?"
+                  >
+                    ⓘ
+                  </button>
+                </span>
+              </label>
+            </div>
           </div>
         </div>
 
-        <div class="overlay">
-          <div class="counter">Participants: <span id="hitCount">0</span></div>
+        <div class="error" id="errorMsg"></div>
 
-          <div class="field-group">
-            <select id="race" required>
-              <option value="">How do you identify?</option>
-              <option value="Black">Black / African American</option>
-              <option value="Non-Black">Non-Black</option>
-            </select>
-
-            <button id="recordBtn">Count Me In</button>
-          </div>
-
-          <!-- Consent + Info button -->
-          <div class="consent-wrap">
-            <label class="consent">
-              <input type="checkbox" id="consent" />
-              <span>
-                I consent to participating
-                <button
-                  type="button"
-                  id="infoBtn"
-                  aria-haspopup="dialog"
-                  aria-controls="infoModal"
-                  title="What does this mean?"
-                >
-                  ⓘ
-                </button>
-              </span>
-            </label>
-          </div>
+        <div class="links">
+          <a href="/project">Project Overview</a> · <a href="/about">About</a> ·
+          <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a>
         </div>
-      </div>
-
-      <div class="error" id="errorMsg"></div>
-
-      <div class="links">
-        <a href="/project">Project Overview</a> ·
-        <a href="/stats">View Stats</a> · <a href="/about">About</a> ·
-        <a href="/chains">Chain Explorer</a> .
-        <a href="/privacy">Privacy</a>
       </div>
     </div>
 
-    <!-- =========================
-         Modal markup (new)
-         ========================= -->
+    <!-- Info Modal markup -->
     <div
       id="infoModalBackdrop"
       class="modal-backdrop"
@@ -308,142 +193,233 @@
       </div>
     </div>
 
+    <!-- ✅ Participant Modal markup -->
+    <div
+      id="participantModalBackdrop"
+      class="modal-backdrop"
+      role="presentation"
+      aria-hidden="true"
+    >
+      <div
+        id="participantModal"
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="participantModalTitle"
+        tabindex="-1"
+      >
+        <div class="modal-header">
+          <h2 class="modal-title" id="participantModalTitle">
+            Already Participated ✅
+          </h2>
+          <button
+            type="button"
+            class="modal-close"
+            id="participantCloseBtn"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="modal-body" id="participantModalBody">
+          <!-- injected -->
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="modal-ok" id="participantOkBtn">
+            Got it
+          </button>
+        </div>
+      </div>
+    </div>
+
+    
+</html>
+
     <script>
+      // ---------- Helpers ----------
+      const $ = (id) => document.getElementById(id);
+
+      function setError(msg) {
+        const el = $("errorMsg");
+        if (el) el.textContent = msg || "";
+      }
+
+      // ---------- Participant counter ----------
       async function loadCount() {
         try {
-          const res = await fetch("/api/hits");
+          const res = await fetch("/api/hits", { cache: "no-store" });
           if (!res.ok) return;
-          const data = await res.json();
-          document.getElementById("hitCount").textContent = data.count;
+          const data = await res.json().catch(() => ({}));
+          const count = (data && (data.unique_participants ?? data.count ?? data.total_steps)) ?? 0;
+          const el = $("hitCount");
+          if (el) el.textContent = String(count);
         } catch (e) {
           console.error("Failed to load count", e);
         }
       }
 
-      // =========================
-      // Modal logic (new)
-      // =========================
+      // ---------- Info Modal ----------
       function setupInfoModal() {
-        const infoBtn = document.getElementById("infoBtn");
-        const backdrop = document.getElementById("infoModalBackdrop");
-        const modal = document.getElementById("infoModal");
-        const closeBtn = document.getElementById("modalCloseBtn");
-        const okBtn = document.getElementById("modalOkBtn");
-
+        const infoBtn = $("infoBtn");
+        const backdrop = $("infoModalBackdrop");
+        const modal = $("infoModal");
+        const closeBtn = $("modalCloseBtn");
+        const okBtn = $("modalOkBtn");
         if (!infoBtn || !backdrop || !modal) return;
 
         let lastFocusEl = null;
 
-        const openModal = () => {
+        const open = () => {
           lastFocusEl = document.activeElement;
           backdrop.classList.add("is-open");
           backdrop.setAttribute("aria-hidden", "false");
-          // focus modal for accessibility
           setTimeout(() => modal.focus(), 0);
           document.body.style.overflow = "hidden";
         };
 
-        const closeModal = () => {
+        const close = () => {
           backdrop.classList.remove("is-open");
           backdrop.setAttribute("aria-hidden", "true");
           document.body.style.overflow = "";
-          if (lastFocusEl && typeof lastFocusEl.focus === "function") {
-            lastFocusEl.focus();
-          }
+          if (lastFocusEl && typeof lastFocusEl.focus === "function") lastFocusEl.focus();
         };
 
-        infoBtn.addEventListener("click", openModal);
-        if (closeBtn) closeBtn.addEventListener("click", closeModal);
-        if (okBtn) okBtn.addEventListener("click", closeModal);
-
-        // click outside modal closes
+        infoBtn.addEventListener("click", open);
+        if (closeBtn) closeBtn.addEventListener("click", close);
+        if (okBtn) okBtn.addEventListener("click", close);
         backdrop.addEventListener("click", (e) => {
-          if (e.target === backdrop) closeModal();
+          if (e.target === backdrop) close();
         });
-
-        // escape key closes
         document.addEventListener("keydown", (e) => {
-          if (e.key === "Escape" && backdrop.classList.contains("is-open")) {
-            closeModal();
-          }
+          if (e.key === "Escape" && backdrop.classList.contains("is-open")) close();
         });
       }
 
-      async function recordVisit() {
-        const raceSelect = document.getElementById("race");
-        const race = raceSelect.value;
+      // ---------- "Already participated" Participant Modal ----------
+      function setupParticipantModal() {
+        const backdrop = $("participantModalBackdrop");
+        const modal = $("participantModal");
+        const body = $("participantModalBody");
+        const closeBtn = $("participantCloseBtn");
+        const okBtn = $("participantOkBtn");
+        if (!backdrop || !modal || !body) return null;
 
-        const consent = document.getElementById("consent");
-        const errorMsg = document.getElementById("errorMsg");
-        const btn = document.getElementById("recordBtn");
+        let lastFocusEl = null;
 
-        errorMsg.textContent = "";
-
-        if (!race) {
-          errorMsg.textContent = "Please choose how you identify.";
-          return;
-        }
-
-        if (!consent || !consent.checked) {
-          errorMsg.textContent =
-            "Please confirm consent to participate in the simulation.";
-          return;
-        }
-
-        btn.disabled = true;
-        btn.textContent = "Recording...";
-
-        const sendPayload = async (payload) => {
-          payload.race = race;
-          try {
-            const res = await fetch("/api/track", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-            });
-
-            const data = await res.json().catch(() => ({}));
-
-            if (!res.ok) {
-              errorMsg.textContent =
-                data.message || "Failed to record your step.";
-            } else {
-              await loadCount();
-              window.location.href = "/thanks";
-            }
-          } catch (e) {
-            console.error("Failed to record visit", e);
-            errorMsg.textContent = "Failed to record your step.";
-          } finally {
-            btn.disabled = false;
-            btn.textContent = "Count Me In";
-          }
+        const open = (text) => {
+          lastFocusEl = document.activeElement;
+          body.textContent = text || "Not available.";
+          backdrop.classList.add("is-open");
+          backdrop.setAttribute("aria-hidden", "false");
+          setTimeout(() => modal.focus(), 0);
+          document.body.style.overflow = "hidden";
         };
 
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              sendPayload({
-                lat: pos.coords.latitude,
-                lon: pos.coords.longitude,
-              });
-            },
-            () => {
-              sendPayload({});
-            },
-            { timeout: 5000 }
-          );
-        } else {
-          await sendPayload({});
-        }
+        const close = () => {
+          backdrop.classList.remove("is-open");
+          backdrop.setAttribute("aria-hidden", "true");
+          document.body.style.overflow = "";
+          if (lastFocusEl && typeof lastFocusEl.focus === "function") lastFocusEl.focus();
+        };
+
+        if (closeBtn) closeBtn.addEventListener("click", close);
+        if (okBtn) okBtn.addEventListener("click", close);
+        backdrop.addEventListener("click", (e) => {
+          if (e.target === backdrop) close();
+        });
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && backdrop.classList.contains("is-open")) close();
+        });
+
+        return { open, close };
       }
 
-      document.addEventListener("DOMContentLoaded", () => {
-        loadCount();
-        setupInfoModal();
+      // ---------- Consent gate (checkbox must be checked) ----------
+      function setupConsentGate() {
+        const consent = $("consent");
+        const btn = $("recordBtn");
+        if (!consent || !btn) return;
 
-        const recordBtn = document.getElementById("recordBtn");
-        if (recordBtn) recordBtn.addEventListener("click", recordVisit);
+        const update = () => {
+          btn.disabled = !consent.checked;
+        };
+
+        consent.addEventListener("change", update);
+        update();
+      }
+
+      // ---------- Consent-only CTA (Count Me In) ----------
+// IMPORTANT: This button does NOT create a chain.
+// It simply routes the user to /dollar/new/1 where the chain is created
+// only when the user clicks "Record My Step".
+// Replace the current startChainFromIndex function with this:
+async function startChainFromIndex() {
+  setError("");
+
+  const btn = $("recordBtn");
+  const consent = $("consent");
+
+  if (!consent || !consent.checked) {
+    setError("Please confirm consent to participate in the simulation.");
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+
+  try {
+    // FIRST: Check if user already has a chain
+    const statusRes = await fetch('/api/device/status', {
+      credentials: 'same-origin'
+    });
+    
+    if (statusRes.ok) {
+      const statusData = await statusRes.json();
+      
+      // User already has a chain (either finished or unfinished)
+      if (statusData.status === 'has_unfinished_chain' || statusData.status === 'already_created_chain') {
+        // Show modal with their chain info
+        if (window.participantModal) {
+          const text = `You already created Chain #${statusData.chain_id}. ` +
+            `Share this link to continue your chain: ${window.location.origin}${statusData.first_url}`;
+          window.participantModal.open(text);
+          if (btn) btn.disabled = false;
+          return;
+        } else {
+          // Fallback: redirect to their existing chain
+          window.location.href = statusData.first_url;
+          return;
+        }
+      }
+    }
+    
+    // NEW USER: Go to create chain
+    window.location.href = "/start";
+    
+  } catch (error) {
+    console.error("Error:", error);
+    setError("Connection error. Please try again.");
+    if (btn) btn.disabled = false;
+  }
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+        setupInfoModal();
+        setupConsentGate();
+        window.participantModal = setupParticipantModal();
+
+        const recordBtn = $("recordBtn");
+        if (recordBtn) {
+          recordBtn.addEventListener("click", startChainFromIndex);
+        }
+
+        // Make sure start button stays hidden even if legacy markup exists
+        const startBtn = $("startChainBtn");
+        if (startBtn) startBtn.style.display = "none";
+
+        await loadCount();
+        
       });
     </script>
   </body>

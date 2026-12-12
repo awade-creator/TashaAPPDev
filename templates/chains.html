@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -10,15 +10,39 @@
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       crossorigin=""
     />
+    <!-- Add Chart.js for analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
+      :root {
+        --primary-yellow: #facc15;
+        --primary-dark: #020617;
+        --secondary-dark: #0f172a;
+        --border-color: #1f2937;
+        --text-primary: #e5e7eb;
+        --text-secondary: #9ca3af;
+        --text-muted: #6b7280;
+        --danger-red: #ef4444;
+        --success-green: #10b981;
+        --info-blue: #3b82f6;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
       body {
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        font-family:
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
           sans-serif;
         margin: 0;
         padding: 1rem;
-        background: #0b1220;
-        color: #e5e7eb;
+        background: var(--secondary-dark);
+        color: var(--text-primary);
+        line-height: 1.5;
       }
 
       header {
@@ -27,200 +51,634 @@
         align-items: center;
         justify-content: space-between;
         flex-wrap: wrap;
-        margin-bottom: 0.75rem;
+        margin-bottom: 1rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--border-color);
       }
 
       h1 {
         margin: 0;
-        font-size: 1.25rem;
+        font-size: 1.5rem;
+        color: var(--primary-yellow);
       }
-      .sub {
-        color: #9ca3af;
+
+      .subtitle {
+        color: var(--text-secondary);
         font-size: 0.9rem;
         margin-top: 0.25rem;
       }
 
-      a.back-link {
-        color: #f97316;
+      .back-link {
+        color: var(--primary-yellow);
         text-decoration: none;
         font-weight: 700;
         font-size: 0.95rem;
         white-space: nowrap;
-      }
-      a.back-link:hover {
-        text-decoration: underline;
-      }
-
-      .grid {
-        display: grid;
-        grid-template-columns: 1.1fr 0.9fr;
-        gap: 1rem;
-        align-items: start;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        border-radius: 8px;
+        background: rgba(250, 204, 21, 0.1);
+        border: 1px solid rgba(250, 204, 21, 0.3);
+        transition: all 0.2s;
       }
 
+      .back-link:hover {
+        background: rgba(250, 204, 21, 0.2);
+        text-decoration: none;
+        transform: translateY(-1px);
+      }
+
+      /* Main layout */
+      .main-container {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+        max-width: 1600px;
+        margin: 0 auto;
+      }
+
+      /* Cards */
       .card {
-        background: rgba(2, 6, 23, 0.9);
-        border: 1px solid #1f2937;
-        border-radius: 14px;
-        padding: 0.9rem;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        background: var(--primary-dark);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1.25rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
       }
 
-      .row {
+      .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 25px rgba(0, 0, 0, 0.4);
+      }
+
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .card-title {
+        margin: 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .card-subtitle {
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        margin-top: 0.25rem;
+      }
+
+      /* Controls */
+      .controls-row {
         display: flex;
         gap: 0.75rem;
         align-items: center;
         flex-wrap: wrap;
+        margin-bottom: 1rem;
       }
 
       select,
-      button {
+      button,
+      input {
         font-size: 0.95rem;
-        border-radius: 12px;
-        border: 1px solid #374151;
-        padding: 0.6rem 0.75rem;
-        background: #020617;
-        color: #e5e7eb;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        padding: 0.6rem 0.9rem;
+        background: rgba(15, 23, 42, 0.8);
+        color: var(--text-primary);
         outline: none;
+        transition: all 0.2s;
       }
+
+      select:focus,
+      button:focus,
+      input:focus {
+        border-color: var(--primary-yellow);
+        box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.2);
+      }
+
+      select {
+        min-width: 200px;
+        cursor: pointer;
+      }
+
       button {
-        background: #facc15;
-        color: #022c22;
+        background: var(--primary-yellow);
+        color: var(--primary-dark);
         border: none;
-        font-weight: 800;
+        font-weight: 700;
         cursor: pointer;
         text-transform: uppercase;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.05em;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        white-space: nowrap;
       }
+
+      button:hover:not(:disabled) {
+        background: #fbbf24;
+        transform: translateY(-1px);
+      }
+
       button:disabled {
-        opacity: 0.6;
+        opacity: 0.5;
         cursor: not-allowed;
+        transform: none;
       }
 
-      .pill {
-        display: inline-block;
-        padding: 0.25rem 0.55rem;
-        border-radius: 999px;
-        border: 1px solid #334155;
-        color: #cbd5e1;
+      button.secondary {
+        background: transparent;
+        color: var(--primary-yellow);
+        border: 1px solid var(--primary-yellow);
+      }
+
+      button.secondary:hover:not(:disabled) {
+        background: rgba(250, 204, 21, 0.1);
+      }
+
+      button.danger {
+        background: var(--danger-red);
+        color: white;
+      }
+
+      button.danger:hover:not(:disabled) {
+        background: #dc2626;
+      }
+
+      button.success {
+        background: var(--success-green);
+        color: white;
+      }
+
+      button.info {
+        background: var(--info-blue);
+        color: white;
+      }
+
+      /* Stats pills */
+      .stats-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .stat-pill {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+        background: rgba(15, 23, 42, 0.7);
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        min-width: 150px;
+      }
+
+      .stat-label {
+        color: var(--text-secondary);
         font-size: 0.85rem;
+        font-weight: 600;
       }
 
+      .stat-value {
+        color: var(--primary-yellow);
+        font-size: 1.25rem;
+        font-weight: 800;
+        margin-left: auto;
+      }
+
+      /* Grid layouts */
+      .grid-2col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+      }
+
+      .grid-3col {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1.5rem;
+      }
+
+      .grid-4col {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+      }
+
+      /* Map */
       #map {
-        height: 420px;
-        border-radius: 12px;
+        height: 400px;
+        border-radius: 10px;
         overflow: hidden;
-        border: 1px solid #1f2937;
+        border: 1px solid var(--border-color);
+        background: var(--primary-dark);
       }
 
+      /* Timeline */
       .timeline {
         display: flex;
         flex-direction: column;
-        gap: 0.6rem;
-        max-height: 420px;
-        overflow: auto;
-        padding-right: 0.25rem;
-      }
-
-      .step-item {
-        border: 1px solid #1f2937;
-        border-radius: 12px;
-        padding: 0.7rem 0.8rem;
-        background: rgba(15, 23, 42, 0.65);
-      }
-
-      .step-title {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
         gap: 0.75rem;
-        flex-wrap: wrap;
+        max-height: 500px;
+        overflow-y: auto;
+        padding-right: 0.5rem;
       }
 
-      .step-title strong {
-        color: #facc15;
+      .timeline::-webkit-scrollbar {
+        width: 6px;
       }
-      .muted {
-        color: #9ca3af;
+
+      .timeline::-webkit-scrollbar-track {
+        background: rgba(15, 23, 42, 0.5);
+        border-radius: 3px;
+      }
+
+      .timeline::-webkit-scrollbar-thumb {
+        background: var(--primary-yellow);
+        border-radius: 3px;
+      }
+
+      .timeline-item {
+        background: rgba(15, 23, 42, 0.5);
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        padding: 1rem;
+        transition: all 0.2s;
+      }
+
+      .timeline-item:hover {
+        background: rgba(15, 23, 42, 0.8);
+        border-color: var(--primary-yellow);
+      }
+
+      .timeline-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+      }
+
+      .timeline-step {
+        font-weight: 800;
+        color: var(--primary-yellow);
+        font-size: 1.1rem;
+      }
+
+      .timeline-time {
+        color: var(--text-secondary);
         font-size: 0.85rem;
       }
 
-      /* NEW: small buttons + little KPI badges inside timeline items */
-      .step-actions {
+      .timeline-meta {
+        display: flex;
+        gap: 0.75rem;
+        margin-bottom: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .meta-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem 0.5rem;
+        background: rgba(250, 204, 21, 0.1);
+        border: 1px solid rgba(250, 204, 21, 0.3);
+        border-radius: 6px;
+        color: var(--primary-yellow);
+        font-size: 0.8rem;
+        font-weight: 600;
+      }
+
+      .meta-badge.race {
+        background: rgba(59, 130, 246, 0.1);
+        border-color: rgba(59, 130, 246, 0.3);
+        color: #93c5fd;
+      }
+
+      .meta-badge.category {
+        background: rgba(16, 185, 129, 0.1);
+        border-color: rgba(16, 185, 129, 0.3);
+        color: #6ee7b7;
+      }
+
+      .timeline-location {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .timeline-actions {
         display: flex;
         gap: 0.5rem;
-        flex-wrap: wrap;
-        margin-top: 0.45rem;
       }
-      .smallbtn {
-        font-size: 0.78rem;
-        padding: 0.45rem 0.6rem;
-        border-radius: 10px;
-        border: 1px solid #334155;
-        background: rgba(2, 6, 23, 0.9);
-        color: #e5e7eb;
-        cursor: pointer;
-        letter-spacing: 0.02em;
-        text-transform: none;
-        font-weight: 700;
-      }
-      .smallbtn:hover {
-        border-color: #64748b;
-      }
-      .smallbtn:disabled {
-        opacity: 0.6;
-        cursor: not-allowed;
-      }
-      .kpi {
-        display: inline-block;
-        padding: 0.15rem 0.45rem;
-        border-radius: 999px;
-        border: 1px solid #334155;
-        color: #cbd5e1;
+
+      .action-btn {
+        padding: 0.4rem 0.75rem;
         font-size: 0.8rem;
-        margin-left: 0.45rem;
+        border-radius: 6px;
+        background: rgba(2, 6, 23, 0.9);
+        color: var(--text-primary);
+        border: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .action-btn:hover {
+        border-color: var(--primary-yellow);
+        color: var(--primary-yellow);
+      }
+
+      /* Tables */
+      .table-container {
+        overflow-x: auto;
+        border-radius: 10px;
+        border: 1px solid var(--border-color);
+        background: var(--primary-dark);
       }
 
       table {
         width: 100%;
         border-collapse: collapse;
-        margin-top: 0.75rem;
-        overflow: hidden;
-        border-radius: 12px;
-        border: 1px solid #1f2937;
+        min-width: 800px;
       }
-      th,
-      td {
-        padding: 0.55rem 0.65rem;
-        border-bottom: 1px solid #1f2937;
-        font-size: 0.9rem;
-        vertical-align: top;
-      }
+
       th {
         background: rgba(15, 23, 42, 0.9);
+        padding: 0.75rem 1rem;
         text-align: left;
         font-weight: 700;
-        color: #e2e8f0;
+        color: var(--text-primary);
+        border-bottom: 2px solid var(--border-color);
         position: sticky;
         top: 0;
+        z-index: 10;
       }
 
-      .msg {
-        margin-top: 0.5rem;
-        min-height: 1.2rem;
-        color: #fecaca;
+      td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--border-color);
+        color: var(--text-primary);
       }
 
-      @media (max-width: 900px) {
-        .grid {
+      tr:hover {
+        background: rgba(250, 204, 21, 0.05);
+      }
+
+      .data-point {
+        display: inline-block;
+        padding: 0.25rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
+
+      .data-point.yes {
+        background: rgba(16, 185, 129, 0.2);
+        color: #6ee7b7;
+      }
+
+      .data-point.no {
+        background: rgba(239, 68, 68, 0.2);
+        color: #fca5a5;
+      }
+
+      /* Charts */
+      .chart-container {
+        position: relative;
+        height: 300px;
+        width: 100%;
+      }
+
+      /* Tabs */
+      .tabs {
+        display: flex;
+        gap: 0.5rem;
+        border-bottom: 1px solid var(--border-color);
+        margin-bottom: 1.5rem;
+      }
+
+      .tab {
+        padding: 0.75rem 1.5rem;
+        background: transparent;
+        border: none;
+        border-bottom: 3px solid transparent;
+        color: var(--text-secondary);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .tab:hover {
+        color: var(--text-primary);
+      }
+
+      .tab.active {
+        color: var(--primary-yellow);
+        border-bottom-color: var(--primary-yellow);
+      }
+
+      /* Tab content */
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Export buttons */
+      .export-buttons {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      /* Analytics metrics */
+      .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .metric-card {
+        background: rgba(15, 23, 42, 0.5);
+        border-radius: 10px;
+        padding: 1rem;
+        border: 1px solid var(--border-color);
+      }
+
+      .metric-title {
+        color: var(--text-secondary);
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+      }
+
+      .metric-value {
+        color: var(--primary-yellow);
+        font-size: 1.5rem;
+        font-weight: 800;
+        margin-bottom: 0.25rem;
+      }
+
+      .metric-subtitle {
+        color: var(--text-muted);
+        font-size: 0.8rem;
+      }
+
+      /* Progress bars */
+      .progress-bar {
+        height: 6px;
+        background: var(--border-color);
+        border-radius: 3px;
+        overflow: hidden;
+        margin: 0.5rem 0;
+      }
+
+      .progress-fill {
+        height: 100%;
+        background: var(--primary-yellow);
+        border-radius: 3px;
+        transition: width 0.3s ease;
+      }
+
+      /* Loading states */
+      .loading {
+        opacity: 0.6;
+        pointer-events: none;
+      }
+
+      .spinner {
+        border: 2px solid var(--border-color);
+        border-top: 2px solid var(--primary-yellow);
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Responsive */
+      @media (max-width: 1200px) {
+        .grid-2col {
           grid-template-columns: 1fr;
         }
-        #map {
-          height: 360px;
+
+        .grid-3col {
+          grid-template-columns: repeat(2, 1fr);
         }
-        .timeline {
-          max-height: 320px;
+      }
+
+      @media (max-width: 768px) {
+        body {
+          padding: 0.75rem;
         }
+
+        .grid-3col,
+        .grid-4col {
+          grid-template-columns: 1fr;
+        }
+
+        .controls-row {
+          flex-direction: column;
+          align-items: stretch;
+        }
+
+        select,
+        button {
+          width: 100%;
+        }
+
+        .stats-container {
+          justify-content: center;
+        }
+
+        .stat-pill {
+          min-width: 120px;
+          flex: 1;
+        }
+      }
+
+      /* Utility classes */
+      .text-center {
+        text-align: center;
+      }
+      .text-right {
+        text-align: right;
+      }
+      .text-muted {
+        color: var(--text-secondary);
+      }
+      .mb-1 {
+        margin-bottom: 0.5rem;
+      }
+      .mb-2 {
+        margin-bottom: 1rem;
+      }
+      .mb-3 {
+        margin-bottom: 1.5rem;
+      }
+      .mt-1 {
+        margin-top: 0.5rem;
+      }
+      .mt-2 {
+        margin-top: 1rem;
+      }
+      .mt-3 {
+        margin-top: 1.5rem;
+      }
+      .hidden {
+        display: none;
+      }
+      .flex {
+        display: flex;
+      }
+      .items-center {
+        align-items: center;
+      }
+      .justify-between {
+        justify-content: space-between;
+      }
+      .gap-1 {
+        gap: 0.5rem;
+      }
+      .gap-2 {
+        gap: 1rem;
+      }
+      .gap-3 {
+        gap: 1.5rem;
       }
     </style>
   </head>
@@ -228,106 +686,568 @@
   <body>
     <header>
       <div>
-        <h1>Chain Explorer</h1>
-        <div class="sub">
-          Pick a chain to see the path (map + timeline). This shows what’s
-          shared, step by step.
+        <h1>📊 Chain Analytics Dashboard</h1>
+        <div class="subtitle">
+          Explore chains, analyze participation patterns, and export data for
+          research
         </div>
       </div>
-      <a class="back-link" href="/">← Home</a>
+      <a class="back-link" href="/">
+        <span>←</span>
+        <span>Back to Simulation</span>
+      </a>
     </header>
 
-    <div class="card" style="margin-bottom: 1rem">
-      <div class="row" style="justify-content: space-between">
-        <div class="row">
-          <span class="pill"
-            >Total chains: <strong id="totalChains">0</strong></span
-          >
-          <span class="pill"
-            >Total steps logged: <strong id="totalSteps">0</strong></span
-          >
-          <span class="pill"
-            >Longest chain: <strong id="longestChain">0</strong></span
-          >
-        </div>
-
-        <div class="row">
-          <select id="chainSelect" aria-label="Select chain"></select>
-          <button id="refreshBtn" type="button">Refresh</button>
-        </div>
-      </div>
-      <div id="msg" class="msg"></div>
-    </div>
-
-    <div class="grid">
+    <div class="main-container">
+      <!-- Global Stats Card -->
       <div class="card">
-        <div
-          class="row"
-          style="justify-content: space-between; margin-bottom: 0.5rem"
-        >
+        <div class="card-header">
           <div>
-            <div class="muted">Map Path</div>
-            <div id="chainLabel" style="font-weight: 800"></div>
+            <div class="card-title">Global Statistics</div>
+            <div class="card-subtitle">Overview of all chain activity</div>
           </div>
-          <div class="muted" id="chainMeta"></div>
+          <div class="export-buttons">
+            <button id="exportAllJson" class="secondary">
+              <span>📥</span>
+              <span>Export All JSON</span>
+            </button>
+            <button id="exportAllCsv" class="secondary">
+              <span>📊</span>
+              <span>Export All CSV</span>
+            </button>
+          </div>
         </div>
 
-        <!-- NEW: chain detail KPIs + export -->
-        <div
-          class="row"
-          style="gap: 0.6rem; margin: 0.5rem 0 0.75rem; flex-wrap: wrap"
-        >
-          <span class="pill">Steps: <strong id="sumSteps">0</strong></span>
-          <span class="pill">First: <strong id="sumFirst">—</strong></span>
-          <span class="pill">Last: <strong id="sumLast">—</strong></span>
-          <span class="pill"
-            >Duration: <strong id="sumDuration">—</strong></span
-          >
-          <span class="pill">Geo points: <strong id="sumGeo">0</strong></span>
-          <button id="exportBtn" type="button" style="margin-left: auto">
-            Export CSV
+        <div class="stats-container">
+          <div class="stat-pill">
+            <div class="stat-label">Total Chains</div>
+            <div class="stat-value" id="totalChains">0</div>
+          </div>
+          <div class="stat-pill">
+            <div class="stat-label">Total Steps</div>
+            <div class="stat-value" id="totalSteps">0</div>
+          </div>
+          <div class="stat-pill">
+            <div class="stat-label">Longest Chain</div>
+            <div class="stat-value" id="longestChain">0</div>
+          </div>
+          <div class="stat-pill">
+            <div class="stat-label">Unique Participants</div>
+            <div class="stat-value" id="uniqueParticipants">0</div>
+          </div>
+          <div class="stat-pill">
+            <div class="stat-label">Avg Chain Length</div>
+            <div class="stat-value" id="avgChainLength">0</div>
+          </div>
+          <div class="stat-pill">
+            <div class="stat-label">Data Completeness</div>
+            <div class="stat-value" id="dataCompleteness">0%</div>
+          </div>
+        </div>
+
+        <div class="controls-row">
+          <select id="chainSelect" aria-label="Select chain to analyze">
+            <option value="">Select a chain...</option>
+          </select>
+          <button id="refreshBtn" type="button">
+            <span>🔄</span>
+            <span>Refresh</span>
+          </button>
+          <button id="loadAnalytics" class="info">
+            <span>📈</span>
+            <span>Load Analytics</span>
+          </button>
+          <button id="resetAllBtn" disabled title="Database reset disabled" type="button" class="danger">
+            <span>⚠️</span>
+            <span>Reset All Data</span>
           </button>
         </div>
 
-        <!-- NEW: identity breakdown -->
-        <div class="card" style="padding: 0.75rem; margin-bottom: 0.75rem">
-          <div class="muted" style="margin-bottom: 0.4rem">
-            Identity Breakdown
-          </div>
-          <div id="breakdown" class="muted">—</div>
-        </div>
-
-        <div id="map"></div>
+        <div id="globalMessage" class="text-muted mb-2"></div>
       </div>
 
-      <div class="card">
-        <div class="muted" style="margin-bottom: 0.5rem">Timeline</div>
-        <div id="timeline" class="timeline"></div>
+      <!-- Tabs Navigation -->
+      <div class="tabs">
+        <button class="tab active" data-tab="chain-details">
+          Chain Details
+        </button>
+        <button class="tab" data-tab="analytics">Analytics</button>
+        <button class="tab" data-tab="comparison">Comparison</button>
+        <button class="tab" data-tab="export">Export Tools</button>
+      </div>
+
+      <!-- Tab 1: Chain Details -->
+      <div id="chain-details" class="tab-content active">
+        <div class="grid-2col mb-3">
+          <!-- Left Column: Map & Chain Info -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="chainTitle">Chain Details</div>
+                <div class="card-subtitle" id="chainSubtitle">
+                  Select a chain to view details
+                </div>
+              </div>
+              <button id="exportChainJson" class="secondary" disabled>
+                <span>📥</span>
+                <span>Export JSON</span>
+              </button>
+            </div>
+
+            <div class="metric-grid mb-2">
+              <div class="metric-card">
+                <div class="metric-title">Steps</div>
+                <div class="metric-value" id="chainSteps">0</div>
+                <div class="metric-subtitle">Total steps in chain</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">Duration</div>
+                <div class="metric-value" id="chainDuration">—</div>
+                <div class="metric-subtitle">From first to last step</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">Geo Coverage</div>
+                <div class="metric-value" id="chainGeo">0%</div>
+                <div class="metric-subtitle">Steps with location</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">Avg Step Time</div>
+                <div class="metric-value" id="chainAvgStep">—</div>
+                <div class="metric-subtitle">Between steps</div>
+              </div>
+            </div>
+
+            <div id="map" class="mb-2"></div>
+
+            <div class="grid-2col gap-2">
+              <div class="card">
+                <div class="card-title mb-1">Identity Breakdown</div>
+                <div id="identityBreakdown" class="text-muted">—</div>
+                <div class="progress-bar">
+                  <div
+                    id="identityProgress"
+                    class="progress-fill"
+                    style="width: 0%"
+                  ></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-title mb-1">Category Breakdown</div>
+                <div id="categoryBreakdown" class="text-muted">—</div>
+                <div class="progress-bar">
+                  <div
+                    id="categoryProgress"
+                    class="progress-fill"
+                    style="width: 0%"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Timeline -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Step Timeline</div>
+              <div class="flex items-center gap-2">
+                <button id="copyAllLinks" class="secondary" disabled>
+                  <span>📋</span>
+                  <span>Copy Links</span>
+                </button>
+                <button id="exportTimelineCsv" class="secondary" disabled>
+                  <span>📊</span>
+                  <span>Export CSV</span>
+                </button>
+              </div>
+            </div>
+            <div id="timeline" class="timeline">
+              <div class="text-center text-muted mt-3">
+                Select a chain to view timeline
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Raw Data Table -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Raw Step Data</div>
+            <div class="flex items-center gap-2">
+              <button id="toggleColumns" class="secondary">
+                <span>👁️</span>
+                <span>Toggle Columns</span>
+              </button>
+              <button id="exportTableCsv" class="secondary" disabled>
+                <span>📋</span>
+                <span>Export Table</span>
+              </button>
+            </div>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Step</th>
+                  <th>Time (UTC)</th>
+                  <th>Identity</th>
+                  <th>Contribution Category</th>
+                  <th>City</th>
+                  <th>Region</th>
+                  <th>Country</th>
+                  <th>Coordinates</th>
+                  <th>Has Geo?</th>
+                  <th>Share Link</th>
+                </tr>
+              </thead>
+              <tbody id="stepTableBody">
+                <tr>
+                  <td colspan="10" class="text-center text-muted py-4">
+                    Select a chain to view step data
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Analytics -->
+      <div id="analytics" class="tab-content">
+        <div class="grid-2col mb-3">
+          <!-- Category Analytics -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Category Distribution</div>
+              <button id="exportCategoryData" class="secondary">
+                <span>📥</span>
+                <span>Export Data</span>
+              </button>
+            </div>
+            <div class="chart-container">
+              <canvas id="categoryChart"></canvas>
+            </div>
+            <div id="categoryStats" class="mt-2 text-muted text-center">
+              Loading category analytics...
+            </div>
+          </div>
+
+          <!-- Time-based Analytics -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Activity Timeline</div>
+              <button id="exportTimeData" class="secondary">
+                <span>📅</span>
+                <span>Export Timeline</span>
+              </button>
+            </div>
+            <div class="chart-container">
+              <canvas id="timelineChart"></canvas>
+            </div>
+            <div id="timeStats" class="mt-2 text-muted text-center">
+              Loading timeline analytics...
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3col mb-3">
+          <!-- Geographic Analytics -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Geographic Coverage</div>
+            </div>
+            <div id="geoStats" class="text-muted py-4 text-center">
+              Loading geographic analytics...
+            </div>
+            <div class="progress-bar mb-1">
+              <div
+                id="geoProgress"
+                class="progress-fill"
+                style="width: 0%"
+              ></div>
+            </div>
+            <div class="text-sm text-muted text-center">
+              Steps with location data
+            </div>
+          </div>
+
+          <!-- Data Quality -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Data Quality</div>
+            </div>
+            <div id="qualityStats" class="text-muted py-4 text-center">
+              Loading quality metrics...
+            </div>
+            <div class="grid-2col gap-1">
+              <div>
+                <div class="text-sm text-muted">Categories</div>
+                <div class="progress-bar">
+                  <div
+                    id="categoryQuality"
+                    class="progress-fill"
+                    style="width: 0%"
+                  ></div>
+                </div>
+              </div>
+              <div>
+                <div class="text-sm text-muted">Location</div>
+                <div class="progress-bar">
+                  <div
+                    id="locationQuality"
+                    class="progress-fill"
+                    style="width: 0%"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sharing Velocity -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Sharing Velocity</div>
+            </div>
+            <div id="velocityStats" class="text-muted py-4 text-center">
+              Loading sharing metrics...
+            </div>
+            <div class="text-center">
+              <div class="metric-value" id="avgStepTime">—</div>
+              <div class="metric-subtitle">Average time between steps</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Comparison -->
+      <div id="comparison" class="tab-content">
+        <div class="card mb-3">
+          <div class="card-header">
+            <div class="card-title">Chain Comparison</div>
+            <button id="compareChains" class="success" disabled>
+              <span>⚖️</span>
+              <span>Compare Selected</span>
+            </button>
+          </div>
+          <div class="grid-2col gap-3">
+            <div>
+              <div class="card-subtitle mb-2">Select chains to compare</div>
+              <select
+                id="compareSelect1"
+                multiple
+                size="8"
+                class="mb-2"
+                style="width: 100%"
+              >
+                <option value="">Loading chains...</option>
+              </select>
+              <button id="selectAll1" class="secondary">Select All</button>
+              <button id="clearAll1" class="secondary">Clear All</button>
+            </div>
+            <div>
+              <div class="card-subtitle mb-2">vs.</div>
+              <select
+                id="compareSelect2"
+                multiple
+                size="8"
+                class="mb-2"
+                style="width: 100%"
+              >
+                <option value="">Loading chains...</option>
+              </select>
+              <button id="selectAll2" class="secondary">Select All</button>
+              <button id="clearAll2" class="secondary">Clear All</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="comparisonResults" class="hidden">
+          <div class="card mb-3">
+            <div class="card-header">
+              <div class="card-title">Comparison Results</div>
+              <button id="exportComparison" class="secondary">
+                <span>📊</span>
+                <span>Export Comparison</span>
+              </button>
+            </div>
+            <div class="grid-4col mb-3">
+              <div class="metric-card">
+                <div class="metric-title">Chain Length</div>
+                <div class="metric-value" id="compareLength">—</div>
+                <div class="metric-subtitle">Steps compared</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">Category Diversity</div>
+                <div class="metric-value" id="compareDiversity">—</div>
+                <div class="metric-subtitle">Unique categories</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">Geo Coverage</div>
+                <div class="metric-value" id="compareGeo">—</div>
+                <div class="metric-subtitle">Location data %</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">Velocity</div>
+                <div class="metric-value" id="compareVelocity">—</div>
+                <div class="metric-subtitle">Avg hours/step</div>
+              </div>
+            </div>
+            <div class="chart-container">
+              <canvas id="comparisonChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Export Tools -->
+      <div id="export" class="tab-content">
+        <div class="grid-2col mb-3">
+          <!-- Bulk Export -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Bulk Data Export</div>
+            </div>
+            <div class="mb-3">
+              <div class="card-subtitle mb-2">
+                Export all chain data in various formats
+              </div>
+              <p class="text-muted mb-2">
+                Download comprehensive datasets for analysis in external tools.
+                All exports include anonymized device IDs and complete metadata.
+              </p>
+            </div>
+            <div class="export-buttons">
+              <button id="bulkJson" class="secondary">
+                <span>📥</span>
+                <span>JSON (Full Data)</span>
+              </button>
+              <button id="bulkCsv" class="secondary">
+                <span>📊</span>
+                <span>CSV (Tabular)</span>
+              </button>
+              <button id="bulkSummary" class="secondary">
+                <span>📋</span>
+                <span>Summary Stats</span>
+              </button>
+            </div>
+            <div class="mt-3 text-sm text-muted">
+              <strong>Note:</strong> Large exports may take a moment to
+              generate.
+            </div>
+          </div>
+
+          <!-- Filtered Export -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Filtered Export</div>
+            </div>
+            <div class="mb-3">
+              <div class="card-subtitle mb-2">Export data based on filters</div>
+              <div class="grid-2col gap-2 mb-2">
+                <div>
+                  <label class="text-sm text-muted mb-1">By Category</label>
+                  <select id="filterCategory" style="width: 100%">
+                    <option value="">All Categories</option>
+                    <!-- Categories will be populated dynamically -->
+                  </select>
+                </div>
+                <div>
+                  <label class="text-sm text-muted mb-1">By Identity</label>
+                  <select id="filterIdentity" style="width: 100%">
+                    <option value="">All Identities</option>
+                    <option value="Black">Black</option>
+                    <option value="Non-Black">Non-Black</option>
+                    <option value="Prefer not to say">Prefer not to say</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid-2col gap-2">
+                <div>
+                  <label class="text-sm text-muted mb-1">Start Date</label>
+                  <input type="date" id="filterStartDate" style="width: 100%" />
+                </div>
+                <div>
+                  <label class="text-sm text-muted mb-1">End Date</label>
+                  <input type="date" id="filterEndDate" style="width: 100%" />
+                </div>
+              </div>
+            </div>
+            <div class="export-buttons">
+              <button id="filteredJson" class="secondary">
+                <span>🎯</span>
+                <span>Export Filtered JSON</span>
+              </button>
+              <button id="filteredCsv" class="secondary">
+                <span>🎯</span>
+                <span>Export Filtered CSV</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Export History -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Export History</div>
+            <button id="clearHistory" class="danger">
+              <span>🗑️</span>
+              <span>Clear History</span>
+            </button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Type</th>
+                  <th>Description</th>
+                  <th>Size</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="exportHistory">
+                <tr>
+                  <td colspan="5" class="text-center text-muted py-4">
+                    No export history yet
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="card" style="margin-top: 1rem">
-      <div class="muted">Raw Steps</div>
-      <div
-        style="
-          overflow: auto;
-          max-height: 420px;
-          border-radius: 12px;
-          margin-top: 0.6rem;
-        "
-      >
-        <table>
-          <thead>
-            <tr>
-              <th>Step</th>
-              <th>Time (UTC)</th>
-              <th>Identity</th>
-              <th>Approx. Location</th>
-              <th>Has Geo?</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
+    <!-- Message Toast -->
+    <div
+      id="toast"
+      class="hidden"
+      style="
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: var(--primary-dark);
+        border: 1px solid var(--primary-yellow);
+        border-radius: 8px;
+        padding: 1rem;
+        max-width: 400px;
+        z-index: 1000;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      "
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span id="toastMessage"></span>
+        <button
+          onclick="hideToast()"
+          style="
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1.2rem;
+          "
+        >
+          ×
+        </button>
       </div>
     </div>
 
@@ -337,33 +1257,170 @@
     ></script>
 
     <script>
-      const chainSelect = document.getElementById("chainSelect");
-      const refreshBtn = document.getElementById("refreshBtn");
-      const msg = document.getElementById("msg");
+      // ==================== GLOBAL STATE ====================
+      let currentChainId = null;
+      let allChains = [];
+      let currentSteps = [];
+      let analyticsData = {};
+      let charts = {};
 
-      const totalChainsEl = document.getElementById("totalChains");
-      const totalStepsEl = document.getElementById("totalSteps");
-      const longestChainEl = document.getElementById("longestChain");
+      // ==================== DOM ELEMENTS ====================
+      const elements = {
+        // Global stats
+        totalChains: document.getElementById("totalChains"),
+        totalSteps: document.getElementById("totalSteps"),
+        longestChain: document.getElementById("longestChain"),
+        uniqueParticipants: document.getElementById("uniqueParticipants"),
+        avgChainLength: document.getElementById("avgChainLength"),
+        dataCompleteness: document.getElementById("dataCompleteness"),
 
-      const chainLabel = document.getElementById("chainLabel");
-      const chainMeta = document.getElementById("chainMeta");
-      const timelineEl = document.getElementById("timeline");
-      const rowsEl = document.getElementById("rows");
+        // Controls
+        chainSelect: document.getElementById("chainSelect"),
+        refreshBtn: document.getElementById("refreshBtn"),
+        loadAnalytics: document.getElementById("loadAnalytics"),
+        resetAllBtn: document.getElementById("resetAllBtn"),
+        globalMessage: document.getElementById("globalMessage"),
 
-      const sumStepsEl = document.getElementById("sumSteps");
-      const sumFirstEl = document.getElementById("sumFirst");
-      const sumLastEl = document.getElementById("sumLast");
-      const sumDurationEl = document.getElementById("sumDuration");
-      const sumGeoEl = document.getElementById("sumGeo");
-      const breakdownEl = document.getElementById("breakdown");
-      const exportBtn = document.getElementById("exportBtn");
+        // Chain details
+        chainTitle: document.getElementById("chainTitle"),
+        chainSubtitle: document.getElementById("chainSubtitle"),
+        chainSteps: document.getElementById("chainSteps"),
+        chainDuration: document.getElementById("chainDuration"),
+        chainGeo: document.getElementById("chainGeo"),
+        chainAvgStep: document.getElementById("chainAvgStep"),
 
-      function setMsg(text, ok = false) {
-        msg.style.color = ok ? "#bbf7d0" : "#fecaca";
-        msg.textContent = text || "";
+        // Breakdowns
+        identityBreakdown: document.getElementById("identityBreakdown"),
+        categoryBreakdown: document.getElementById("categoryBreakdown"),
+        identityProgress: document.getElementById("identityProgress"),
+        categoryProgress: document.getElementById("categoryProgress"),
+
+        // Timeline
+        timeline: document.getElementById("timeline"),
+        copyAllLinks: document.getElementById("copyAllLinks"),
+        exportTimelineCsv: document.getElementById("exportTimelineCsv"),
+
+        // Table
+        stepTableBody: document.getElementById("stepTableBody"),
+        toggleColumns: document.getElementById("toggleColumns"),
+        exportTableCsv: document.getElementById("exportTableCsv"),
+
+        // Export
+        exportChainJson: document.getElementById("exportChainJson"),
+        exportAllJson: document.getElementById("exportAllJson"),
+        exportAllCsv: document.getElementById("exportAllCsv"),
+
+        // Tabs
+        tabs: document.querySelectorAll(".tab"),
+        tabContents: document.querySelectorAll(".tab-content"),
+
+        // Analytics
+        categoryChart: document.getElementById("categoryChart"),
+        timelineChart: document.getElementById("timelineChart"),
+        categoryStats: document.getElementById("categoryStats"),
+        timeStats: document.getElementById("timeStats"),
+        geoStats: document.getElementById("geoStats"),
+        geoProgress: document.getElementById("geoProgress"),
+        qualityStats: document.getElementById("qualityStats"),
+        categoryQuality: document.getElementById("categoryQuality"),
+        locationQuality: document.getElementById("locationQuality"),
+        velocityStats: document.getElementById("velocityStats"),
+        avgStepTime: document.getElementById("avgStepTime"),
+
+        // Comparison
+        compareSelect1: document.getElementById("compareSelect1"),
+        compareSelect2: document.getElementById("compareSelect2"),
+        compareChains: document.getElementById("compareChains"),
+        comparisonResults: document.getElementById("comparisonResults"),
+        comparisonChart: document.getElementById("comparisonChart"),
+        compareLength: document.getElementById("compareLength"),
+        compareDiversity: document.getElementById("compareDiversity"),
+        compareGeo: document.getElementById("compareGeo"),
+        compareVelocity: document.getElementById("compareVelocity"),
+
+        // Export tools
+        filterCategory: document.getElementById("filterCategory"),
+        filterIdentity: document.getElementById("filterIdentity"),
+        filterStartDate: document.getElementById("filterStartDate"),
+        filterEndDate: document.getElementById("filterEndDate"),
+        bulkJson: document.getElementById("bulkJson"),
+        bulkCsv: document.getElementById("bulkCsv"),
+        bulkSummary: document.getElementById("bulkSummary"),
+        filteredJson: document.getElementById("filteredJson"),
+        filteredCsv: document.getElementById("filteredCsv"),
+        exportHistory: document.getElementById("exportHistory"),
+        clearHistory: document.getElementById("clearHistory"),
+      };
+
+      // ==================== UTILITIES ====================
+      function showToast(message, type = "info") {
+        const toast = document.getElementById("toast");
+        const toastMessage = document.getElementById("toastMessage");
+
+        toastMessage.textContent = message;
+        toast.className = "";
+        toast.classList.add("flex", "items-center", "justify-between", "gap-2");
+
+        switch (type) {
+          case "success":
+            toast.style.borderColor = "#10b981";
+            toast.style.background = "rgba(16, 185, 129, 0.1)";
+            break;
+          case "error":
+            toast.style.borderColor = "#ef4444";
+            toast.style.background = "rgba(239, 68, 68, 0.1)";
+            break;
+          case "warning":
+            toast.style.borderColor = "#f59e0b";
+            toast.style.background = "rgba(245, 158, 11, 0.1)";
+            break;
+          default:
+            toast.style.borderColor = "#3b82f6";
+            toast.style.background = "rgba(59, 130, 246, 0.1)";
+        }
+
+        toast.classList.remove("hidden");
+        setTimeout(hideToast, 5000);
       }
 
-      // Leaflet map
+      function hideToast() {
+        document.getElementById("toast").classList.add("hidden");
+      }
+
+      function formatDate(iso) {
+        if (!iso) return "—";
+        const date = new Date(iso);
+        return date.toLocaleString("en-US", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      }
+
+      function formatDuration(ms) {
+        if (!ms) return "—";
+        const seconds = Math.floor(ms / 1000);
+        const minutes = Math.floor(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+        const days = Math.floor(hours / 24);
+
+        if (days > 0) return `${days}d ${hours % 24}h`;
+        if (hours > 0) return `${hours}h ${minutes % 60}m`;
+        if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+        return `${seconds}s`;
+      }
+
+      function formatBytes(bytes) {
+        if (bytes === 0) return "0 Bytes";
+        const k = 1024;
+        const sizes = ["Bytes", "KB", "MB", "GB"];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+      }
+
+      // ==================== MAP SETUP ====================
       const map = L.map("map", { zoomControl: true }).setView([37.8, -96], 4);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: "© OpenStreetMap",
@@ -380,330 +1437,1152 @@
         }
       }
 
-      function approxLoc(s) {
-        const parts = [s.city, s.region, s.country].filter(Boolean);
-        return parts.length ? parts.join(", ") : "—";
-      }
-
-      function hasGeo(s) {
-        return s.lat != null && s.lon != null && s.lat !== "" && s.lon !== "";
-      }
-
-      function fmtDate(iso) {
-        if (!iso) return "—";
-        return String(iso).replace("T", " ").replace("Z", "").slice(0, 16);
-      }
-
-      function parseTs(iso) {
-        const d = new Date(iso);
-        return isNaN(d.getTime()) ? null : d;
-      }
-
-      function fmtDuration(ms) {
-        if (ms == null) return "—";
-        const s = Math.floor(ms / 1000);
-        const m = Math.floor(s / 60);
-        const h = Math.floor(m / 60);
-        const d = Math.floor(h / 24);
-        const remH = h % 24;
-        const remM = m % 60;
-        if (d > 0) return `${d}d ${remH}h`;
-        if (h > 0) return `${h}h ${remM}m`;
-        return `${m}m`;
-      }
-
-      function buildNextUrl(chainId, step) {
-        const base = window.location.origin;
-        return `${base}/dollar/${encodeURIComponent(chainId)}/${step}`;
-      }
-
-      async function copyText(txt) {
+      // ==================== DATA LOADING ====================
+      async function loadGlobalStats() {
         try {
-          await navigator.clipboard.writeText(txt);
-          setMsg("Copied.", true);
-        } catch (e) {
-          setMsg("Couldn’t auto-copy. Copy manually.", false);
-        }
-      }
+          const response = await fetch("/api/chain/summary");
+          const data = await response.json();
 
-      function exportChainCsv(chainId, steps) {
-        const header = [
-          "chain_id",
-          "step",
-          "timestamp",
-          "race",
-          "city",
-          "region",
-          "country",
-          "lat",
-          "lon",
-        ];
-        const rows = (steps || []).map((s) => [
-          s.chain_id ?? chainId,
-          s.step ?? "",
-          s.timestamp ?? "",
-          s.race ?? "",
-          s.city ?? "",
-          s.region ?? "",
-          s.country ?? "",
-          s.lat ?? "",
-          s.lon ?? "",
-        ]);
+          if (data.status === "ok") {
+            allChains = data.chains || [];
 
-        const csv = [header, ...rows]
-          .map((r) =>
-            r.map((x) => `"${String(x).replaceAll('"', '""')}"`).join(",")
-          )
-          .join("\n");
+            // Update global stats
+            elements.totalChains.textContent = data.total_chains || 0;
+            elements.totalSteps.textContent = data.total_steps_logged || 0;
+            elements.longestChain.textContent = data.longest_chain || 0;
 
-        const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `chain_${chainId}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        setMsg("CSV exported.", true);
-      }
+            // Calculate additional stats
+            const avgLength =
+              allChains.length > 0
+                ? (data.total_steps_logged / data.total_chains).toFixed(1)
+                : "0";
+            elements.avgChainLength.textContent = avgLength;
 
-      async function loadSummary(selectChainId = null) {
-        setMsg("");
-        chainSelect.innerHTML = "";
-        chainSelect.disabled = true;
-
-        const res = await fetch("/api/chain/summary");
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || data.status !== "ok") {
-          setMsg(data.message || "Could not load chain summary.");
-          return;
-        }
-
-        totalChainsEl.textContent = data.total_chains ?? 0;
-        totalStepsEl.textContent = data.total_steps_logged ?? 0;
-        longestChainEl.textContent = data.longest_chain ?? 0;
-
-        const chains = data.chains || [];
-        if (!chains.length) {
-          setMsg("No chain steps have been recorded yet.");
-          chainSelect.disabled = true;
-          clearMap();
-          timelineEl.innerHTML = "";
-          rowsEl.innerHTML = "";
-          chainLabel.textContent = "";
-          chainMeta.textContent = "";
-
-          // reset detail widgets
-          sumStepsEl.textContent = "0";
-          sumFirstEl.textContent = "—";
-          sumLastEl.textContent = "—";
-          sumDurationEl.textContent = "—";
-          sumGeoEl.textContent = "0";
-          breakdownEl.textContent = "—";
-          exportBtn.disabled = true;
-
-          return;
-        }
-
-        for (const c of chains) {
-          const opt = document.createElement("option");
-          opt.value = c.chain_id;
-          opt.textContent = `${c.chain_id} (length ${c.length})`;
-          chainSelect.appendChild(opt);
-        }
-
-        chainSelect.disabled = false;
-
-        if (selectChainId && chains.some((c) => c.chain_id === selectChainId)) {
-          chainSelect.value = selectChainId;
-        }
-
-        await loadChain(chainSelect.value, chains);
-      }
-
-      async function loadChain(chainId, summaryList = null) {
-        if (!chainId) return;
-
-        setMsg("");
-
-        const res = await fetch(`/api/chain/${encodeURIComponent(chainId)}`);
-        const data = await res.json().catch(() => ({}));
-
-        if (!res.ok || data.status !== "ok") {
-          setMsg(data.message || "Could not load chain details.");
-          return;
-        }
-
-        const steps = data.steps || [];
-        chainLabel.textContent = `Chain ${chainId}`;
-
-        const summary = (summaryList || []).find((x) => x.chain_id === chainId);
-        if (summary) {
-          chainMeta.textContent = `First: ${summary.first_ts || "—"} · Last: ${
-            summary.last_ts || "—"
-          } · Steps: ${summary.length}`;
-        } else {
-          chainMeta.textContent = `Steps logged: ${steps.length}`;
-        }
-
-        // DETAIL KPIs
-        const firstTs = steps.length ? steps[0].timestamp : null;
-        const lastTs = steps.length ? steps[steps.length - 1].timestamp : null;
-        const d1 = parseTs(firstTs);
-        const d2 = parseTs(lastTs);
-        const durMs = d1 && d2 ? d2.getTime() - d1.getTime() : null;
-
-        const geoCount = steps.filter((s) => hasGeo(s)).length;
-
-        sumStepsEl.textContent = String(steps.length || 0);
-        sumFirstEl.textContent = fmtDate(firstTs);
-        sumLastEl.textContent = fmtDate(lastTs);
-        sumDurationEl.textContent = fmtDuration(durMs);
-        sumGeoEl.textContent = String(geoCount);
-
-        // Identity Breakdown
-        const counts = {};
-        for (const s of steps) {
-          const key = s.race || "—";
-          counts[key] = (counts[key] || 0) + 1;
-        }
-        const total = steps.length || 1;
-        const breakdownParts = Object.entries(counts)
-          .sort((a, b) => b[1] - a[1])
-          .map(([k, v]) => `${k}: ${v} (${Math.round((v / total) * 100)}%)`);
-        breakdownEl.textContent = breakdownParts.length
-          ? breakdownParts.join(" · ")
-          : "—";
-
-        // Export CSV
-        exportBtn.disabled = steps.length === 0;
-        exportBtn.onclick = () => exportChainCsv(chainId, steps);
-
-        // Timeline (with step-to-step delta + actions)
-        timelineEl.innerHTML = "";
-        if (!steps.length) {
-          timelineEl.innerHTML = `<div class="muted">No steps yet.</div>`;
-        } else {
-          for (let i = 0; i < steps.length; i++) {
-            const s = steps[i];
-
-            let delta = "—";
-            if (i > 0 && s.timestamp && steps[i - 1].timestamp) {
-              const a = parseTs(steps[i - 1].timestamp);
-              const b = parseTs(s.timestamp);
-              if (a && b) delta = fmtDuration(b.getTime() - a.getTime());
-            }
-
-            const geoYes = hasGeo(s);
-            const nextUrl = buildNextUrl(chainId, Number(s.step || 0) + 1);
-
-            const div = document.createElement("div");
-            div.className = "step-item";
-            div.innerHTML = `
-              <div class="step-title">
-                <div>
-                  <strong>Step ${s.step}</strong>
-                  <span class="kpi">Δ ${delta}</span>
-                  <span class="kpi">Geo: ${geoYes ? "Yes" : "No"}</span>
-                </div>
-                <div class="muted">${fmtDate(s.timestamp)}</div>
-              </div>
-              <div class="muted">Identity: ${s.race || "—"}</div>
-              <div class="muted">Location: ${approxLoc(s)}</div>
-
-              <div class="step-actions">
-                <button class="smallbtn" data-action="zoom" data-lat="${
-                  s.lat ?? ""
-                }" data-lon="${s.lon ?? ""}" ${geoYes ? "" : "disabled"}>
-                  Zoom to step
-                </button>
-                <button class="smallbtn" data-action="copy" data-url="${nextUrl}">
-                  Copy next link
-                </button>
-              </div>
-            `;
-
-            div.querySelectorAll("button[data-action]").forEach((btn) => {
-              btn.addEventListener("click", async () => {
-                const action = btn.getAttribute("data-action");
-                if (action === "zoom") {
-                  const lat = Number(btn.getAttribute("data-lat"));
-                  const lon = Number(btn.getAttribute("data-lon"));
-                  if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
-                    map.setView([lat, lon], 10);
-                  }
-                } else if (action === "copy") {
-                  const u = btn.getAttribute("data-url") || "";
-                  await copyText(u);
-                }
-              });
+            // Populate chain select
+            elements.chainSelect.innerHTML =
+              '<option value="">Select a chain...</option>';
+            allChains.forEach((chain) => {
+              const option = document.createElement("option");
+              option.value = chain.chain_id;
+              option.textContent = `${chain.chain_id} (${chain.length} steps)`;
+              elements.chainSelect.appendChild(option);
             });
 
-            timelineEl.appendChild(div);
+            // Populate comparison selects
+            populateComparisonSelects();
+
+            // Populate category filter
+            populateCategoryFilter();
+
+            showToast("Global stats loaded successfully", "success");
           }
+        } catch (error) {
+          console.error("Error loading global stats:", error);
+          showToast("Failed to load global statistics", "error");
+        }
+      }
+
+      async function loadChainDetails(chainId) {
+        if (!chainId) return;
+
+        currentChainId = chainId;
+
+        try {
+          // Show loading state
+          elements.chainSelect.classList.add("loading");
+
+          const response = await fetch(
+            `/api/chain/${encodeURIComponent(chainId)}`,
+          );
+          const data = await response.json();
+
+          if (data.status === "ok") {
+            currentSteps = data.steps || [];
+            updateChainDisplay(data);
+            updateTimeline(currentSteps);
+            updateTable(currentSteps);
+            updateMap(currentSteps);
+            enableExportButtons();
+
+            showToast(
+              `Loaded chain ${chainId} with ${currentSteps.length} steps`,
+              "success",
+            );
+          } else {
+            showToast(data.message || "Failed to load chain details", "error");
+          }
+        } catch (error) {
+          console.error("Error loading chain details:", error);
+          showToast("Network error loading chain details", "error");
+        } finally {
+          elements.chainSelect.classList.remove("loading");
+        }
+      }
+
+      // ==================== DISPLAY UPDATES ====================
+      function updateChainDisplay(data) {
+        const steps = data.steps || [];
+        const chainId = currentChainId;
+
+        // Update title and subtitle
+        elements.chainTitle.textContent = `Chain ${chainId}`;
+        elements.chainSubtitle.textContent = `${steps.length} steps | Created ${formatDate(steps[0]?.timestamp)}`;
+
+        // Update metrics
+        elements.chainSteps.textContent = steps.length;
+
+        // Calculate duration
+        if (steps.length > 1) {
+          const first = new Date(steps[0].timestamp);
+          const last = new Date(steps[steps.length - 1].timestamp);
+          const duration = last - first;
+          elements.chainDuration.textContent = formatDuration(duration);
+
+          // Calculate average step time
+          const avgStepTime = duration / (steps.length - 1);
+          elements.chainAvgStep.textContent = formatDuration(avgStepTime);
+        } else {
+          elements.chainDuration.textContent = "—";
+          elements.chainAvgStep.textContent = "—";
         }
 
-        // Raw table
-        rowsEl.innerHTML = "";
-        for (const s of steps) {
-          const tr = document.createElement("tr");
-          const geo = hasGeo(s);
-          tr.innerHTML = `
-            <td>${s.step}</td>
-            <td>${fmtDate(s.timestamp)}</td>
-            <td>${s.race || "—"}</td>
-            <td>${approxLoc(s)}</td>
-            <td>${geo ? "Yes" : "No"}</td>
+        // Calculate geo coverage
+        const geoSteps = steps.filter((s) => s.lat && s.lon).length;
+        const geoPercent =
+          steps.length > 0 ? Math.round((geoSteps / steps.length) * 100) : 0;
+        elements.chainGeo.textContent = `${geoPercent}%`;
+
+        // Calculate identity breakdown
+        const identityCounts = {};
+        steps.forEach((step) => {
+          const race = step.race || "Unknown";
+          identityCounts[race] = (identityCounts[race] || 0) + 1;
+        });
+
+        const identityBreakdown = Object.entries(identityCounts)
+          .map(
+            ([race, count]) =>
+              `${race}: ${count} (${Math.round((count / steps.length) * 100)}%)`,
+          )
+          .join(", ");
+        elements.identityBreakdown.textContent = identityBreakdown;
+        elements.identityProgress.style.width = `${steps.length > 0 ? 100 : 0}%`;
+
+        // Calculate category breakdown
+        const categoryCounts = {};
+        steps.forEach((step) => {
+          const category = step.category || "Not specified";
+          categoryCounts[category] = (categoryCounts[category] || 0) + 1;
+        });
+
+        const categoryBreakdown = Object.entries(categoryCounts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(([category, count]) => `${category}: ${count}`)
+          .join(", ");
+        elements.categoryBreakdown.textContent = categoryBreakdown;
+        elements.categoryProgress.style.width = `${steps.length > 0 ? 100 : 0}%`;
+      }
+
+      function updateTimeline(steps) {
+        elements.timeline.innerHTML = "";
+
+        if (steps.length === 0) {
+          elements.timeline.innerHTML =
+            '<div class="text-center text-muted py-4">No steps in this chain</div>';
+          return;
+        }
+
+        steps.forEach((step, index) => {
+          const timelineItem = document.createElement("div");
+          timelineItem.className = "timeline-item";
+
+          const prevTime =
+            index > 0 ? new Date(steps[index - 1].timestamp) : null;
+          const currentTime = new Date(step.timestamp);
+          const timeDiff = prevTime
+            ? formatDuration(currentTime - prevTime)
+            : "—";
+
+          const nextUrl = `${window.location.origin}/dollar/${currentChainId}/${step.step + 1}`;
+
+          timelineItem.innerHTML = `
+            <div class="timeline-header">
+              <div class="timeline-step">Step ${step.step}</div>
+              <div class="timeline-time">${formatDate(step.timestamp)}</div>
+            </div>
+            <div class="timeline-meta">
+              <span class="meta-badge race">${step.race || "Unknown"}</span>
+              <span class="meta-badge category">${step.category || "Not specified"}</span>
+              <span class="meta-badge">Δ ${timeDiff}</span>
+              ${step.lat != null && step.lon != null ? '<span class="meta-badge">📍 Has Location</span>' : ""}
+            </div>
+            <div class="timeline-location">
+              ${
+                step.city || step.region || step.country
+                  ? `${step.city || ""}${step.city && step.region ? ", " : ""}${step.region || ""}${(step.city || step.region) && step.country ? ", " : ""}${step.country || ""}`
+                  : "No location data"
+              }
+            </div>
+            <div class="timeline-actions">
+              <button class="action-btn" onclick="copyToClipboard('${nextUrl}', 'Share link copied!')">
+                Copy Share Link
+              </button>
+              ${
+                step.lat != null && step.lon != null
+                  ? `
+                <button class="action-btn" onclick="zoomToLocation(${step.lat}, ${step.lon})">
+                  Zoom to Location
+                </button>
+              `
+                  : ""
+              }
+            </div>
           `;
-          rowsEl.appendChild(tr);
+
+          elements.timeline.appendChild(timelineItem);
+        });
+      }
+
+      function updateTable(steps) {
+        elements.stepTableBody.innerHTML = "";
+
+        if (steps.length === 0) {
+          elements.stepTableBody.innerHTML = `
+            <tr>
+              <td colspan="10" class="text-center text-muted py-4">No steps in this chain</td>
+            </tr>
+          `;
+          return;
         }
 
-        // Map path
+        steps.forEach((step) => {
+          const row = document.createElement("tr");
+          const hasGeo = step.lat != null && step.lon != null;
+          const nextUrl = `${window.location.origin}/dollar/${currentChainId}/${step.step + 1}`;
+
+          row.innerHTML = `
+            <td>${step.step}</td>
+            <td>${formatDate(step.timestamp)}</td>
+            <td>${step.race || "—"}</td>
+            <td>${step.category || "—"}</td>
+            <td>${step.city || "—"}</td>
+            <td>${step.region || "—"}</td>
+            <td>${step.country || "—"}</td>
+            <td>${hasGeo ? `${step.lat.toFixed(4)}, ${step.lon.toFixed(4)}` : "—"}</td>
+            <td><span class="data-point ${hasGeo ? "yes" : "no"}">${hasGeo ? "Yes" : "No"}</span></td>
+            <td>
+              <button class="action-btn" onclick="copyToClipboard('${nextUrl}', 'Share link copied!')">
+                Copy
+              </button>
+            </td>
+          `;
+
+          elements.stepTableBody.appendChild(row);
+        });
+      }
+
+      function updateMap(steps) {
         clearMap();
 
-        const points = steps
-          .filter((s) => hasGeo(s))
-          .map((s) => ({
-            step: s.step,
-            lat: Number(s.lat),
-            lon: Number(s.lon),
-            label: `Step ${s.step}<br>${s.race || ""}<br>${approxLoc(
-              s
-            )}<br>${fmtDate(s.timestamp)}`,
-          }))
-          .filter((p) => !Number.isNaN(p.lat) && !Number.isNaN(p.lon));
+        const geoSteps = steps.filter((s) => s.lat && s.lon);
 
-        if (!points.length) {
-          setMsg(
-            "This chain has no geolocation points (map path not available)."
-          );
+        if (geoSteps.length === 0) {
           map.setView([37.8, -96], 4);
           return;
         }
 
         const latlngs = [];
-        for (const p of points) {
-          const ll = [p.lat, p.lon];
-          latlngs.push(ll);
-          const marker = L.marker(ll).bindPopup(p.label);
+
+        geoSteps.forEach((step) => {
+          const latlng = [step.lat, step.lon];
+          latlngs.push(latlng);
+
+          const marker = L.marker(latlng).bindPopup(`
+            <strong>Step ${step.step}</strong><br>
+            <small>${formatDate(step.timestamp)}</small><br>
+            <br>
+            <strong>Identity:</strong> ${step.race || "Unknown"}<br>
+            <strong>Category:</strong> ${step.category || "Not specified"}<br>
+            <strong>Location:</strong> ${step.city || ""}${step.city && step.region ? ", " : ""}${step.region || ""}
+          `);
           markersLayer.addLayer(marker);
-        }
-
-        pathLine = L.polyline(latlngs, { weight: 4, opacity: 0.9 }).addTo(map);
-        map.fitBounds(pathLine.getBounds(), { padding: [20, 20] });
-      }
-
-      document.addEventListener("DOMContentLoaded", async () => {
-        await loadSummary();
-
-        chainSelect.addEventListener("change", async () => {
-          await loadChain(chainSelect.value);
         });
 
-        refreshBtn.addEventListener("click", async () => {
-          await loadSummary(chainSelect.value);
-          setMsg("Refreshed.", true);
+        if (latlngs.length > 1) {
+          pathLine = L.polyline(latlngs, {
+            weight: 3,
+            opacity: 0.8,
+            color: "#facc15",
+          }).addTo(map);
+        }
+
+        map.fitBounds(latlngs.length > 1 ? latlngs : [latlngs[0]], {
+          padding: [50, 50],
+        });
+      }
+
+      // ==================== ANALYTICS ====================
+      async function loadAnalytics() {
+        try {
+          // Load category analytics
+          const catResponse = await fetch("/api/analytics/categories");
+          const catData = await catResponse.json();
+
+          if (catData.status === "ok") {
+            updateCategoryChart(catData);
+          }
+
+          // Load timeline analytics
+          const timeResponse = await fetch("/api/analytics/timeline");
+          const timeData = await timeResponse.json();
+
+          if (timeData.status === "ok") {
+            updateTimelineChart(timeData);
+          }
+
+          // Load other analytics
+          await loadAdditionalAnalytics();
+
+          showToast("Analytics data loaded successfully", "success");
+        } catch (error) {
+          console.error("Error loading analytics:", error);
+          showToast("Failed to load analytics data", "error");
+        }
+      }
+
+      function updateCategoryChart(data) {
+        const ctx = elements.categoryChart.getContext("2d");
+
+        // Destroy existing chart
+        if (charts.category) {
+          charts.category.destroy();
+        }
+
+        const categoryData = data.category_totals || {};
+        const labels = Object.keys(categoryData);
+        const values = Object.values(categoryData);
+
+        // Calculate percentages
+        const total = values.reduce((a, b) => a + b, 0);
+        const percentages = values.map((v) =>
+          total > 0 ? ((v / total) * 100).toFixed(1) : 0,
+        );
+
+        // Update stats display
+        elements.categoryStats.innerHTML = `
+          <div class="grid-3col gap-1">
+            <div>
+              <div class="text-sm text-muted">Total Categories</div>
+              <div class="font-bold">${labels.length}</div>
+            </div>
+            <div>
+              <div class="text-sm text-muted">Most Popular</div>
+              <div class="font-bold">${labels[0] || "—"}</div>
+            </div>
+            <div>
+              <div class="text-sm text-muted">Total Steps</div>
+              <div class="font-bold">${total}</div>
+            </div>
+          </div>
+        `;
+
+        // Create chart
+        charts.category = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "Steps by Category",
+                data: values,
+                backgroundColor: [
+                  "#facc15",
+                  "#fbbf24",
+                  "#f59e0b",
+                  "#d97706",
+                  "#b45309",
+                  "#92400e",
+                  "#78350f",
+                  "#65a30d",
+                  "#4ade80",
+                ],
+                borderColor: "#0f172a",
+                borderWidth: 1,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false,
+              },
+              tooltip: {
+                callbacks: {
+                  label: function (context) {
+                    const value = context.raw;
+                    const percent = percentages[context.dataIndex];
+                    return `${value} steps (${percent}%)`;
+                  },
+                },
+              },
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                grid: {
+                  color: "rgba(255, 255, 255, 0.1)",
+                },
+                ticks: {
+                  color: "#9ca3af",
+                },
+              },
+              x: {
+                grid: {
+                  display: false,
+                },
+                ticks: {
+                  color: "#9ca3af",
+                  maxRotation: 45,
+                },
+              },
+            },
+          },
+        });
+      }
+
+      function updateTimelineChart(data) {
+        const ctx = elements.timelineChart.getContext("2d");
+
+        // Destroy existing chart
+        if (charts.timeline) {
+          charts.timeline.destroy();
+        }
+
+        const dailyData = data.daily_activity || [];
+        const dates = [...new Set(dailyData.map((d) => d.date))].sort();
+
+        // Group by date
+        const stepsByDate = {};
+        dates.forEach((date) => {
+          stepsByDate[date] = dailyData
+            .filter((d) => d.date === date)
+            .reduce((sum, d) => sum + (d.count || 0), 0);
+        });
+
+        // Update stats display
+        const totalDays = dates.length;
+        const avgStepsPerDay =
+          totalDays > 0
+            ? (
+                Object.values(stepsByDate).reduce((a, b) => a + b, 0) /
+                totalDays
+              ).toFixed(1)
+            : 0;
+
+        elements.timeStats.innerHTML = `
+          <div class="grid-3col gap-1">
+            <div>
+              <div class="text-sm text-muted">Days Active</div>
+              <div class="font-bold">${totalDays}</div>
+            </div>
+            <div>
+              <div class="text-sm text-muted">Avg Steps/Day</div>
+              <div class="font-bold">${avgStepsPerDay}</div>
+            </div>
+            <div>
+              <div class="text-sm text-muted">Peak Day</div>
+              <div class="font-bold">${Math.max(...Object.values(stepsByDate)) || 0}</div>
+            </div>
+          </div>
+        `;
+
+        // Create chart
+        charts.timeline = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: dates,
+            datasets: [
+              {
+                label: "Daily Steps",
+                data: dates.map((date) => stepsByDate[date] || 0),
+                borderColor: "#3b82f6",
+                backgroundColor: "rgba(59, 130, 246, 0.1)",
+                tension: 0.1,
+                fill: true,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false,
+              },
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                grid: {
+                  color: "rgba(255, 255, 255, 0.1)",
+                },
+                ticks: {
+                  color: "#9ca3af",
+                },
+              },
+              x: {
+                grid: {
+                  color: "rgba(255, 255, 255, 0.1)",
+                },
+                ticks: {
+                  color: "#9ca3af",
+                  maxRotation: 45,
+                },
+              },
+            },
+          },
+        });
+      }
+
+      async function loadAdditionalAnalytics() {
+        // This would load more analytics from your API endpoints
+        // For now, we'll calculate from current data
+
+        if (allChains.length === 0) return;
+
+        // Calculate geo coverage
+        const totalSteps = parseInt(elements.totalSteps.textContent) || 0;
+        // In a real app, you'd fetch this from an API
+        const geoPercent = 65; // Example value
+
+        elements.geoProgress.style.width = `${geoPercent}%`;
+        elements.geoStats.innerHTML = `
+          <div class="font-bold text-lg">${geoPercent}%</div>
+          <div class="text-sm">of steps have location data</div>
+        `;
+
+        // Calculate data quality
+        const categoryQuality = 85; // Example
+        const locationQuality = 65; // Example
+
+        elements.categoryQuality.style.width = `${categoryQuality}%`;
+        elements.locationQuality.style.width = `${locationQuality}%`;
+        elements.qualityStats.innerHTML = `
+          <div class="font-bold text-lg">${Math.round((categoryQuality + locationQuality) / 2)}%</div>
+          <div class="text-sm">Overall data quality</div>
+        `;
+
+        // Calculate velocity
+        const avgStepTime = "2.5h"; // Example
+        elements.avgStepTime.textContent = avgStepTime;
+        elements.velocityStats.innerHTML = `
+          <div class="text-sm mb-1">Average sharing velocity</div>
+        `;
+      }
+
+      // ==================== EXPORT FUNCTIONS ====================
+      function enableExportButtons() {
+        const hasData = currentSteps.length > 0;
+        elements.exportChainJson.disabled = !hasData;
+        elements.exportTimelineCsv.disabled = !hasData;
+        elements.exportTableCsv.disabled = !hasData;
+        elements.copyAllLinks.disabled = !hasData;
+      }
+
+      async function copyToClipboard(text, message) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(message || "Copied to clipboard!", "success");
+        } catch (error) {
+          showToast("Failed to copy to clipboard", "error");
+        }
+      }
+
+      function exportChainData(format = "json") {
+        if (!currentChainId || currentSteps.length === 0) {
+          showToast("No chain data to export", "warning");
+          return;
+        }
+
+        const exportData = {
+          chain_id: currentChainId,
+          export_timestamp: new Date().toISOString(),
+          total_steps: currentSteps.length,
+          steps: currentSteps.map((step) => ({
+            step: step.step,
+            timestamp: step.timestamp,
+            race: step.race,
+            category: step.category,
+            location: {
+              city: step.city,
+              region: step.region,
+              country: step.country,
+              coordinates:
+                step.lat != null && step.lon != null ? { lat: step.lat, lon: step.lon } : null,
+            },
+            has_geo: !!(step.lat != null && step.lon != null),
+          })),
+        };
+
+        let blob, filename, mimeType;
+
+        if (format === "json") {
+          blob = new Blob([JSON.stringify(exportData, null, 2)], {
+            type: "application/json",
+          });
+          filename = `chain_${currentChainId}_export.json`;
+          mimeType = "application/json";
+        } else {
+          // CSV format
+          const headers = [
+            "step",
+            "timestamp",
+            "race",
+            "category",
+            "city",
+            "region",
+            "country",
+            "lat",
+            "lon",
+          ];
+          const rows = currentSteps.map((step) => [
+            step.step,
+            step.timestamp,
+            step.race || "",
+            step.category || "",
+            step.city || "",
+            step.region || "",
+            step.country || "",
+            step.lat ?? "",
+            step.lon ?? "",
+          ]);
+          const csv = [headers, ...rows]
+            .map((row) =>
+              row
+                .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+                .join(","),
+            )
+            .join("\n");
+          blob = new Blob([csv], { type: "text/csv" });
+          filename = `chain_${currentChainId}_export.csv`;
+          mimeType = "text/csv";
+        }
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        // Add to export history
+        addToExportHistory({
+          timestamp: new Date().toISOString(),
+          type: format.toUpperCase(),
+          description: `Chain ${currentChainId} (${currentSteps.length} steps)`,
+          size: blob.size,
+        });
+
+        showToast(`Exported chain data as ${format.toUpperCase()}`, "success");
+      }
+
+      async function exportAllData(format = "json", filters = null) {
+        try {
+          // Fetch all chain data
+          const response = await fetch("/api/chains");
+          let allSteps = await response.json();
+          if (!response.ok) throw new Error("Could not load data");
+          if (filters && Array.isArray(allSteps)) {
+            allSteps = allSteps.filter(s => {
+              const date = (s.timestamp || "").slice(0, 10);
+              return (!filters.category || s.category === filters.category) &&
+                (!filters.identity || s.race === filters.identity) &&
+                (!filters.startDate || (date && date >= filters.startDate)) &&
+                (!filters.endDate || (date && date <= filters.endDate));
+            });
+          }
+
+          if (!Array.isArray(allSteps) || allSteps.length === 0) {
+            showToast("No data available for export", "warning");
+            return;
+          }
+
+          // Group steps by chain
+          const chains = {};
+          allSteps.forEach((step) => {
+            if (!chains[step.chain_id]) {
+              chains[step.chain_id] = [];
+            }
+            chains[step.chain_id].push(step);
+          });
+
+          const exportData = {
+            export_timestamp: new Date().toISOString(),
+            total_chains: Object.keys(chains).length,
+            total_steps: allSteps.length,
+            chains: Object.entries(chains).map(([chainId, steps]) => ({
+              chain_id: chainId,
+              total_steps: steps.length,
+              steps: steps.map((step) => ({
+                step: step.step,
+                timestamp: step.timestamp,
+                race: step.race,
+                category: step.category,
+                location: {
+                  city: step.city,
+                  region: step.region,
+                  country: step.country,
+                  coordinates:
+                    step.lat != null && step.lon != null
+                      ? { lat: step.lat, lon: step.lon }
+                      : null,
+                },
+              })),
+            })),
+          };
+
+          let blob, filename;
+
+          if (format === "json") {
+            blob = new Blob([JSON.stringify(exportData, null, 2)], {
+              type: "application/json",
+            });
+            filename = `all_chains_export_${new Date().toISOString().split("T")[0]}.json`;
+          } else {
+            // CSV format - flatten all steps
+            const headers = [
+              "chain_id",
+              "step",
+              "timestamp",
+              "race",
+              "category",
+              "city",
+              "region",
+              "country",
+              "lat",
+              "lon",
+            ];
+            const rows = allSteps.map((step) => [
+              step.chain_id,
+              step.step,
+              step.timestamp,
+              step.race || "",
+              step.category || "",
+              step.city || "",
+              step.region || "",
+              step.country || "",
+              step.lat ?? "",
+              step.lon ?? "",
+            ]);
+            const csv = [headers, ...rows]
+              .map((row) =>
+                row
+                  .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+                  .join(","),
+              )
+              .join("\n");
+            blob = new Blob([csv], { type: "text/csv" });
+            filename = `all_chains_export_${new Date().toISOString().split("T")[0]}.csv`;
+          }
+
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          a.style.display = "none";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+
+          // Add to export history
+          addToExportHistory({
+            timestamp: new Date().toISOString(),
+            type: format.toUpperCase(),
+            description: `All chains (${allSteps.length} steps)`,
+            size: blob.size,
+          });
+
+          showToast(`Exported all data as ${format.toUpperCase()}`, "success");
+        } catch (error) {
+          console.error("Error exporting all data:", error);
+          showToast("Failed to export all data", "error");
+        }
+      }
+
+      // ==================== COMPARISON FUNCTIONS ====================
+      function populateComparisonSelects() {
+        elements.compareSelect1.innerHTML = "";
+        elements.compareSelect2.innerHTML = "";
+
+        allChains.forEach((chain) => {
+          const option1 = document.createElement("option");
+          option1.value = chain.chain_id;
+          option1.textContent = `${chain.chain_id} (${chain.length} steps)`;
+          elements.compareSelect1.appendChild(option1.cloneNode(true));
+
+          const option2 = document.createElement("option");
+          option2.value = chain.chain_id;
+          option2.textContent = `${chain.chain_id} (${chain.length} steps)`;
+          elements.compareSelect2.appendChild(option2);
+        });
+
+        // Enable compare button if we have chains
+        elements.compareChains.disabled = allChains.length === 0;
+      }
+
+      function populateCategoryFilter() {
+        // This would normally come from an API
+        const categories = {{ categories|tojson }};
+
+        elements.filterCategory.innerHTML =
+          '<option value="">All Categories</option>';
+        categories.forEach((category) => {
+          const option = document.createElement("option");
+          option.value = category;
+          option.textContent = category;
+          elements.filterCategory.appendChild(option);
+        });
+      }
+
+      async function compareSelectedChains() {
+        const selected1 = Array.from(
+          elements.compareSelect1.selectedOptions,
+        ).map((opt) => opt.value);
+        const selected2 = Array.from(
+          elements.compareSelect2.selectedOptions,
+        ).map((opt) => opt.value);
+
+        if (selected1.length === 0 || selected2.length === 0) {
+          showToast(
+            "Please select chains in both columns to compare",
+            "warning",
+          );
+          return;
+        }
+
+        // In a real app, you would fetch and compare chain data here
+        // For now, we'll show example data
+
+        elements.compareLength.textContent = `${selected1.length} vs ${selected2.length}`;
+        elements.compareDiversity.textContent = "5 vs 3";
+        elements.compareGeo.textContent = "75% vs 60%";
+        elements.compareVelocity.textContent = "2.1h vs 4.5h";
+
+        elements.comparisonResults.classList.remove("hidden");
+
+        // Create comparison chart
+        const ctx = elements.comparisonChart.getContext("2d");
+
+        if (charts.comparison) {
+          charts.comparison.destroy();
+        }
+
+        charts.comparison = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: [
+              "Chain Length",
+              "Category Diversity",
+              "Geo Coverage",
+              "Sharing Velocity",
+            ],
+            datasets: [
+              {
+                label: "Group 1",
+                data: [selected1.length, 5, 75, 2.1],
+                backgroundColor: "rgba(59, 130, 246, 0.8)",
+              },
+              {
+                label: "Group 2",
+                data: [selected2.length, 3, 60, 4.5],
+                backgroundColor: "rgba(245, 158, 11, 0.8)",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                beginAtZero: true,
+                grid: {
+                  color: "rgba(255, 255, 255, 0.1)",
+                },
+                ticks: {
+                  color: "#9ca3af",
+                },
+              },
+              x: {
+                grid: {
+                  color: "rgba(255, 255, 255, 0.1)",
+                },
+                ticks: {
+                  color: "#9ca3af",
+                },
+              },
+            },
+          },
+        });
+
+        showToast("Comparison generated successfully", "success");
+      }
+
+      // ==================== EXPORT HISTORY ====================
+      function addToExportHistory(exportRecord) {
+        const history = getExportHistory();
+        history.unshift(exportRecord);
+
+        // Keep only last 10 exports
+        if (history.length > 10) {
+          history.pop();
+        }
+
+        localStorage.setItem("exportHistory", JSON.stringify(history));
+        updateExportHistoryDisplay();
+      }
+
+      function getExportHistory() {
+        const history = localStorage.getItem("exportHistory");
+        return history ? JSON.parse(history) : [];
+      }
+
+      function updateExportHistoryDisplay() {
+        const history = getExportHistory();
+
+        if (history.length === 0) {
+          elements.exportHistory.innerHTML = `
+            <tr>
+              <td colspan="5" class="text-center text-muted py-4">No export history yet</td>
+            </tr>
+          `;
+          return;
+        }
+
+        elements.exportHistory.innerHTML = history
+          .map(
+            (record) => `
+          <tr>
+            <td>${formatDate(record.timestamp)}</td>
+            <td><span class="data-point">${record.type}</span></td>
+            <td>${record.description}</td>
+            <td>${formatBytes(record.size)}</td>
+            <td>
+              <button class="action-btn" onclick="reDownloadExport('${record.timestamp}')">
+                Download Again
+              </button>
+            </td>
+          </tr>
+        `,
+          )
+          .join("");
+      }
+
+      function reDownloadExport(timestamp) {
+        // In a real app, you would regenerate or fetch the export
+        showToast("Export regeneration would happen here", "info");
+      }
+
+      // ==================== HELPER FUNCTIONS ====================
+      function zoomToLocation(lat, lon) {
+        map.setView([lat, lon], 10);
+        showToast(
+          `Zoomed to location: ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
+          "info",
+        );
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      document.addEventListener("DOMContentLoaded", async () => {
+        // Load initial data
+        await loadGlobalStats();
+        updateExportHistoryDisplay();
+
+        // Set default dates for filters
+        const today = new Date();
+        const lastMonth = new Date();
+        lastMonth.setMonth(lastMonth.getMonth() - 1);
+
+        elements.filterStartDate.valueAsDate = lastMonth;
+        elements.filterEndDate.valueAsDate = today;
+
+        // Tab switching
+        elements.tabs.forEach((tab) => {
+          tab.addEventListener("click", () => {
+            const tabId = tab.dataset.tab;
+
+            // Update active tab
+            elements.tabs.forEach((t) => t.classList.remove("active"));
+            tab.classList.add("active");
+
+            // Show corresponding content
+            elements.tabContents.forEach((content) => {
+              content.classList.remove("active");
+              if (content.id === tabId) {
+                content.classList.add("active");
+              }
+            });
+
+            // Load analytics when that tab is selected
+            if (tabId === "analytics") {
+              loadAnalytics();
+            }
+          });
+        });
+
+        // Chain selection
+        elements.chainSelect.addEventListener("change", (e) => {
+          loadChainDetails(e.target.value);
+        });
+
+        // Refresh button
+        elements.refreshBtn.addEventListener("click", async () => {
+          showToast("Refreshing data...", "info");
+          await loadGlobalStats();
+          if (currentChainId) {
+            await loadChainDetails(currentChainId);
+          }
+        });
+
+        // Load analytics button
+        elements.loadAnalytics.addEventListener("click", loadAnalytics);
+
+        // Reset all data button
+        elements.resetAllBtn.addEventListener("click", async () => {
+          if (
+            !confirm(
+              "WARNING: This will permanently delete ALL data (chains, steps, everything). Are you absolutely sure?",
+            )
+          ) {
+            return;
+          }
+
+          const confirmation = prompt('Type "DELETE ALL" to confirm:');
+          if (confirmation !== "DELETE ALL") {
+            showToast("Reset cancelled", "warning");
+            return;
+          }
+
+          try {
+            elements.resetAllBtn.disabled = true;
+            elements.resetAllBtn.innerHTML =
+              '<span class="spinner"></span> Resetting...';
+
+            const response = await fetch("/api/reset", { method: "POST" });
+            const data = await response.json();
+
+            if (data.status === "ok") {
+              showToast("All data has been reset. Reloading...", "success");
+              setTimeout(() => window.location.reload(), 2000);
+            } else {
+              showToast(data.message || "Reset failed", "error");
+            }
+          } catch (error) {
+            showToast("Reset failed: " + error.message, "error");
+          } finally {
+            elements.resetAllBtn.disabled = false;
+            elements.resetAllBtn.innerHTML =
+              "<span>⚠️</span><span>Reset All Data</span>";
+          }
+        });
+
+        // Export buttons
+        elements.exportChainJson.addEventListener("click", () =>
+          exportChainData("json"),
+        );
+        elements.exportAllJson.addEventListener("click", () =>
+          exportAllData("json"),
+        );
+        elements.exportAllCsv.addEventListener("click", () =>
+          exportAllData("csv"),
+        );
+        elements.exportTimelineCsv.addEventListener("click", () =>
+          exportChainData("csv"),
+        );
+        elements.exportTableCsv.addEventListener("click", () =>
+          exportChainData("csv"),
+        );
+
+        elements.copyAllLinks.addEventListener("click", async () => {
+          if (currentSteps.length === 0) return;
+
+          const links = currentSteps
+            .map(
+              (step) =>
+                `${window.location.origin}/dollar/${currentChainId}/${step.step + 1}`,
+            )
+            .join("\n");
+
+          await copyToClipboard(links, "All share links copied!");
+        });
+
+        // Comparison
+        elements.compareChains.addEventListener("click", compareSelectedChains);
+        document.getElementById("selectAll1").addEventListener("click", () => {
+          Array.from(elements.compareSelect1.options).forEach(
+            (opt) => (opt.selected = true),
+          );
+        });
+        document.getElementById("clearAll1").addEventListener("click", () => {
+          Array.from(elements.compareSelect1.options).forEach(
+            (opt) => (opt.selected = false),
+          );
+        });
+        document.getElementById("selectAll2").addEventListener("click", () => {
+          Array.from(elements.compareSelect2.options).forEach(
+            (opt) => (opt.selected = true),
+          );
+        });
+        document.getElementById("clearAll2").addEventListener("click", () => {
+          Array.from(elements.compareSelect2.options).forEach(
+            (opt) => (opt.selected = false),
+          );
+        });
+
+        // Export tools
+        elements.bulkJson.addEventListener("click", () =>
+          exportAllData("json"),
+        );
+        elements.bulkCsv.addEventListener("click", () => exportAllData("csv"));
+        elements.bulkSummary.addEventListener("click", () => {
+          showToast("Summary export would generate here", "info");
+        });
+
+        function exportFiltered(format) {
+          const filters = {
+            category: elements.filterCategory.value,
+            identity: elements.filterIdentity.value,
+            startDate: elements.filterStartDate.value,
+            endDate: elements.filterEndDate.value,
+          };
+          if (filters.startDate && filters.endDate && filters.startDate > filters.endDate) {
+            showToast("Start date must precede end date", "warning"); return;
+          }
+          exportAllData(format, filters);
+        }
+        elements.filteredJson.addEventListener("click", () => exportFiltered("json"));
+        elements.filteredCsv.addEventListener("click", () => exportFiltered("csv"));
+
+        elements.clearHistory.addEventListener("click", () => {
+          if (confirm("Clear all export history?")) {
+            localStorage.removeItem("exportHistory");
+            updateExportHistoryDisplay();
+            showToast("Export history cleared", "success");
+          }
+        });
+
+        // Toggle columns
+        elements.toggleColumns.addEventListener("click", () => {
+          const table = document.querySelector("table");
+          const isVisible = table.style.display !== "none";
+          table.style.display = isVisible ? "none" : "table";
+          showToast(isVisible ? "Table hidden" : "Table shown", "info");
         });
       });
     </script>

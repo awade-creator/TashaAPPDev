@@ -1,14 +1,30 @@
-<!DOCTYPE html>
+<!-- templates/base.html -->
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="{% block description %}Collaborative Economics - Black Dollar Circulation Simulation Research Project{% endblock %}"
+    />
+
     <title>{% block title %}Collaborative Economics{% endblock %}</title>
 
+    <!-- Favicon -->
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="{{ url_for('static', filename='favicon.ico') }}"
+    />
+
+    <!-- CSS -->
     <link
       rel="stylesheet"
       href="{{ url_for('static', filename='css/styles.css') }}"
     />
+
+    {% block head_extra %}{% endblock %}
   </head>
 
   <body>
@@ -18,8 +34,21 @@
       <a href="/stats" class="navlink">Stats</a>
       <a href="/about" class="navlink">About</a>
       <a href="/privacy" class="navlink">Privacy</a>
+      <a href="/contact" class="navlink">Contact</a>
     </header>
 
-    <main class="page">{% block content %}{% endblock %}</main>
+    <main class="page">
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %}
+      <div class="flash-messages">
+        {% for category, message in messages %}
+        <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %} {% endwith %} {% block content %}{% endblock %}
+    </main>
+
+    <!-- JavaScript will be added later when we consolidate JS -->
+    {% block scripts %}{% endblock %}
   </body>
 </html>

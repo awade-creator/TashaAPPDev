@@ -1,0 +1,51 @@
+
+# Virtual environments
+myenv/
+venv/
+.venv/
+
+# Environment variables
+.env
+.env.*
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Databases and exports
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.csv
+
+# Test artifacts
+.coverage
+coverage.xml
+htmlcov/
+test-report.html
+test-results.xml
+.pytest_cache/
+
+# Backup files
+*.old
+*.bak
+
+
+myenv/
+venv/
+.venv/
+.env
+.env.*
+__pycache__/
+*.pyc
+*.db
+*.sqlite*
+*.dump
+*.csv
+*.old
+*.bak
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
