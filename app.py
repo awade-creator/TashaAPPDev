@@ -666,6 +666,8 @@ def leaderboard():
 # -----------------------
 @app.route("/debug/geo")
 def debug_geo():
+    if not research_export_authorized():
+        return jsonify(status="error", message="Unauthorized"), 401
     """Debug endpoint to check geolocation data."""
     try:
         # Count steps with and without location
@@ -1474,6 +1476,30 @@ def api_chains():
         }
         for s in steps
     ])
+
+
+def research_export_authorized():
+    expected = os.environ.get("RESEARCH_EXPORT_TOKEN", "")
+    supplied = request.headers.get("Authorization", "")
+    return bool(expected) and secrets.compare_digest(supplied.encode("utf-8"), ("Bearer " + expected).encode("utf-8"))
+
+
+@app.route("/api/research/export", methods=["GET"])
+def research_export():
+    if not research_export_authorized():
+        return jsonify(status="error", message="Unauthorized"), 401
+    def serialize(row):
+        return {column.name: (value.isoformat() if hasattr(value, "isoformat") else value)
+                for column in row.__table__.columns
+                for value in [getattr(row, column.name)]}
+    response = jsonify({
+        "chain_steps": [serialize(row) for row in ChainStep.query.order_by(ChainStep.id).all()],
+        "chains": [serialize(row) for row in Chain.query.order_by(Chain.id).all()],
+        "phase1_visits": [serialize(row) for row in Phase1Visit.query.order_by(Phase1Visit.id).all()],
+        "research_incidents": [serialize(row) for row in ResearchIncident.query.order_by(ResearchIncident.ticket).all()]
+    })
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/api/reset", methods=["POST"])
