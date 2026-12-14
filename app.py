@@ -242,10 +242,21 @@ def to_float(x):
 
 
 def get_client_ip():
-    fwd = request.headers.get("X-Forwarded-For", "")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    return request.remote_addr or "unknown"
+    import ipaddress
+    # Heroku appends its observed connecting peer to the right of XFF.
+    # Outside that routing boundary, do not trust forwarded headers.
+    if os.environ.get("DYNO"):
+        forwarded = request.headers.get("X-Forwarded-For", "")
+        candidate = forwarded.rsplit(",", 1)[-1].strip()
+    else:
+        candidate = request.remote_addr or ""
+    try:
+        address = ipaddress.ip_address(candidate)
+        if "%" in candidate:
+            return "unknown"
+        return str(address)
+    except ValueError:
+        return "unknown"
 
 
 def sign_continue_token(chain_id: str, step: int, device_id: str) -> str:
