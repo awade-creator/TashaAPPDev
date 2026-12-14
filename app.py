@@ -1292,12 +1292,20 @@ def chain_summary():
     total_steps = db.session.query(db.func.count(ChainStep.id)).filter(research_reporting_scope()).scalar() or 0
     total_chains = len(rows)
     longest_chain = max([r.length for r in rows], default=0)
+    unique_devices = db.session.query(func.count(func.distinct(ChainStep.device_id))).filter(research_reporting_scope()).scalar() or 0
+    located_steps = ChainStep.query.filter(research_reporting_scope(), research_geo_scope(), ChainStep.lat.isnot(None), ChainStep.lon.isnot(None)).count()
+    categorized_steps = ChainStep.query.filter(research_reporting_scope(), ChainStep.category.isnot(None), ChainStep.category != "").count()
+    complete_steps = ChainStep.query.filter(research_reporting_scope(), research_geo_scope(), ChainStep.lat.isnot(None), ChainStep.lon.isnot(None), ChainStep.category.isnot(None), ChainStep.category != "", ChainStep.race.isnot(None), ChainStep.race != "").count()
 
     return jsonify({
         "status": "ok",
         "total_chains": total_chains,
         "total_steps_logged": total_steps,
         "longest_chain": longest_chain,
+        "unique_devices": unique_devices,
+        "located_steps": located_steps,
+        "categorized_steps": categorized_steps,
+        "complete_steps": complete_steps,
         "chains": [
             {
                 "chain_id": r.chain_id,
