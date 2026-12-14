@@ -927,12 +927,12 @@ def chain_new():
 def hits():
     """Participant counter endpoint."""
     try:
-        total_steps = ChainStep.query.count()
+        total_steps = ChainStep.query.filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").count()
         unique_participants = (
             db.session.query(func.count(func.distinct(
-                ChainStep.device_id))).scalar() or 0
+                ChainStep.device_id))).filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").scalar() or 0
         )
-        total_chains = Chain.query.count()
+        total_chains = db.session.query(func.count(func.distinct(ChainStep.chain_id))).filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").scalar() or 0
     except Exception:
         # If DB isn't ready yet, fail soft.
         total_steps = 0
@@ -1090,7 +1090,7 @@ def analytics_categories():
                 ChainStep.category,
                 db.func.count(ChainStep.id).label("count")
             )
-            .filter(ChainStep.category.isnot(None))
+            .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission", ChainStep.category.isnot(None))
             .group_by(ChainStep.category)
             .order_by(db.func.count(ChainStep.id).desc())
             .all()
@@ -1098,11 +1098,11 @@ def analytics_categories():
 
         # Get total steps
         total_steps = db.session.query(
-            db.func.count(ChainStep.id)).scalar() or 0
+            db.func.count(ChainStep.id)).filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").scalar() or 0
 
         # Get category by chain (for pie chart)
         categories_by_chain = {}
-        all_chains = db.session.query(ChainStep.chain_id).distinct().all()
+        all_chains = db.session.query(ChainStep.chain_id).filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").distinct().all()
 
         for chain_tuple in all_chains:
             chain_id = chain_tuple[0]
@@ -1113,7 +1113,7 @@ def analytics_categories():
                     db.func.count(ChainStep.category).label("cat_count")
                 )
                 .filter_by(chain_id=chain_id)
-                .filter(ChainStep.category.isnot(None))
+                .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission", ChainStep.category.isnot(None))
                 .group_by(ChainStep.category)
                 .order_by(db.func.count(ChainStep.category).desc())
                 .first()
@@ -1155,37 +1155,13 @@ def analytics_map():
             .filter(
                 ChainStep.lat.isnot(None),
                 ChainStep.lon.isnot(None),
-                ((ChainStep.lat != 0) | (ChainStep.lon != 0)),
-                ChainStep.geo_lookup_status != "failed"
+                ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission",
+                ChainStep.geo_lookup_status == "success"
             )
             .order_by(ChainStep.timestamp.desc())
             .limit(1000)
             .all()
         )
-
-        # If no steps with coordinates, try to get steps with city data
-        if not steps:
-            steps_with_city = (
-                ChainStep.query
-                .filter(
-                    ChainStep.city.isnot(None),
-                    ChainStep.city != ''
-                )
-                .limit(50)
-                .all()
-            )
-
-            # Try to geocode cities to coordinates
-            geocoded_steps = []
-            for step in steps_with_city:
-                if step.city and step.country:
-                    city_coords = get_city_coordinates(step.city, step.country)
-                    if city_coords:
-                        step.lat = city_coords[0]
-                        step.lon = city_coords[1]
-                        geocoded_steps.append(step)
-
-            steps = geocoded_steps
 
         # Group by chain for path visualization
         chains_data = {}
@@ -1255,7 +1231,7 @@ def analytics_timeline():
                 db.func.date(ChainStep.timestamp).label("date"),
                 db.func.count(ChainStep.id).label("count")
             )
-            .filter(ChainStep.timestamp.isnot(None))
+            .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission", ChainStep.timestamp.isnot(None))
             .group_by(db.func.date(ChainStep.timestamp))
             .order_by(db.func.date(ChainStep.timestamp))
             .all()
@@ -1267,6 +1243,7 @@ def analytics_timeline():
                 ChainStep.race,
                 db.func.count(ChainStep.id).label("count")
             )
+            .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission")
             .group_by(ChainStep.race)
             .all()
         )
@@ -1278,7 +1255,7 @@ def analytics_timeline():
                 ChainStep.category,
                 db.func.count(ChainStep.id).label("count")
             )
-            .filter(ChainStep.timestamp >= seven_days_ago)
+            .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission", ChainStep.timestamp >= seven_days_ago)
             .filter(ChainStep.category.isnot(None))
             .group_by(ChainStep.category)
             .order_by(db.func.count(ChainStep.id).desc())
@@ -1321,12 +1298,13 @@ def chain_summary():
             db.func.min(ChainStep.timestamp).label("first_ts"),
             db.func.max(ChainStep.timestamp).label("last_ts"),
         )
+        .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission")
         .group_by(ChainStep.chain_id)
         .order_by(db.func.count(ChainStep.id).desc())
         .all()
     )
 
-    total_steps = db.session.query(db.func.count(ChainStep.id)).scalar() or 0
+    total_steps = db.session.query(db.func.count(ChainStep.id)).filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").scalar() or 0
     total_chains = len(rows)
     longest_chain = max([r.length for r in rows], default=0)
 
@@ -1352,6 +1330,7 @@ def chain_detail(chain_id):
     steps = (
         ChainStep.query
         .filter_by(chain_id=chain_id)
+        .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission")
         .order_by(ChainStep.step.asc())
         .all()
     )
@@ -1465,7 +1444,7 @@ def contact():
 # -----------------------
 @app.route("/api/chains", methods=["GET"])
 def api_chains():
-    steps = ChainStep.query.order_by(
+    steps = ChainStep.query.filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").order_by(
         ChainStep.chain_id.asc(),
         ChainStep.step.asc()
     ).all()
