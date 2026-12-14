@@ -840,50 +840,8 @@ def create_sample_geo():
 # -----------------------
 @app.route("/api/track", methods=["POST"])
 def track():
-    data = request.get_json(silent=True) or {}
-    race = data.get("race")
-    device_id, _ = get_or_set_device_id(None)
-
-    def reply(payload, status=200):
-        resp = make_response(jsonify(payload), status)
-        return set_device_cookie(resp, device_id)
-
-    if race not in ALLOWED_RACES:
-        return reply({"status": "error", "message": "Invalid identity choice."}, 400)
-
-    ip = get_client_ip()
-    lat = to_float(data.get("lat"))
-    lon = to_float(data.get("lon"))
-
-    city = data.get("city")
-    region = data.get("region")
-    country = data.get("country")
-
-    # Use LocationService for unified geocoding
-    city, region, country = LocationService.get_location_data(
-        lat=lat, lon=lon, city=city, region=region, country=country
-    )
-
-    v = Phase1Visit(
-        device_id=device_id,
-        ip=ip,
-        race=race,
-        lat=lat,
-        lon=lon,
-        city=city,
-        region=region,
-        country=country,
-        timestamp=datetime.utcnow(),
-    )
-
-    try:
-        db.session.add(v)
-        db.session.commit()
-    except IntegrityError:
-        db.session.rollback()
-        return reply({"status": "error", "message": "Already recorded from this device."}, 409)
-
-    return reply({"status": "ok"}, 200)
+    # Retired phase-one endpoint did not collect affirmative consent.
+    return jsonify(status="error", message="Use the current participation form."), 410
 
 
 @app.route("/start")
@@ -1082,6 +1040,8 @@ def chain_continue():
 # -----------------------
 @app.route("/api/analytics/categories", methods=["GET"])
 def analytics_categories():
+    if not research_export_authorized():
+        return jsonify(status="error", message="Unauthorized"), 401
     """Get category statistics for analytics."""
     try:
         # Get category counts
@@ -1147,6 +1107,8 @@ def analytics_categories():
 
 @app.route("/api/analytics/map", methods=["GET"])
 def analytics_map():
+    if not research_export_authorized():
+        return jsonify(status="error", message="Unauthorized"), 401
     """Get map data for all chain steps with locations."""
     try:
         # Get steps with location data
@@ -1223,6 +1185,8 @@ def analytics_map():
 
 @app.route("/api/analytics/timeline", methods=["GET"])
 def analytics_timeline():
+    if not research_export_authorized():
+        return jsonify(status="error", message="Unauthorized"), 401
     """Get timeline data for activity over time."""
     try:
         # Get steps grouped by day
@@ -1291,6 +1255,8 @@ def analytics_timeline():
 # -----------------------
 @app.route("/api/chain/summary", methods=["GET"])
 def chain_summary():
+    if not research_export_authorized():
+        return jsonify(status="error", message="Unauthorized"), 401
     rows = (
         db.session.query(
             ChainStep.chain_id,
@@ -1327,6 +1293,12 @@ def chain_summary():
 
 @app.route("/api/chain/<chain_id>", methods=["GET"])
 def chain_detail(chain_id):
+    if not research_export_authorized():
+        # Public chain links need progress only, never individual research attributes.
+        steps = ChainStep.query.filter_by(chain_id=chain_id).order_by(ChainStep.step.asc()).all()
+        if not steps:
+            return jsonify(status="error", message="Chain not found."), 404
+        return jsonify(status="ok", chain_id=chain_id, steps=[{"step": s.step} for s in steps])
     steps = (
         ChainStep.query
         .filter_by(chain_id=chain_id)
@@ -1444,6 +1416,8 @@ def contact():
 # -----------------------
 @app.route("/api/chains", methods=["GET"])
 def api_chains():
+    if not research_export_authorized():
+        return jsonify(status="error", message="Unauthorized"), 401
     steps = ChainStep.query.filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").order_by(
         ChainStep.chain_id.asc(),
         ChainStep.step.asc()
@@ -1494,6 +1468,8 @@ def research_export():
 
 @app.after_request
 def attach_analytics(response):
+    if request.path.startswith(("/api/", "/debug/")) or request.path == "/chains":
+        response.headers["Cache-Control"] = "no-store"
     # Never send research pages, identifiers, query strings or form data to GA.
     import re
     measurement = os.environ.get("GA_MEASUREMENT_ID", "")
@@ -1507,7 +1483,7 @@ def attach_analytics(response):
     if "</body>" not in html:
         return response
     snippet = """<div id="bd-analytics-choice" style="padding:12px;text-align:center">
-      Optional anonymous website analytics: <button type="button" id="bd-ga-yes">Allow</button>
+      Optional website analytics: <button type="button" id="bd-ga-yes">Allow</button>
       <button type="button" id="bd-ga-no">Decline</button>
     </div><script src="/static/research_analytics.js" data-measurement-id="MEASUREMENT_PLACEHOLDER"></script>""".replace("MEASUREMENT_PLACEHOLDER", measurement)
     response.set_data(html.replace("</body>", snippet + "</body>", 1))
