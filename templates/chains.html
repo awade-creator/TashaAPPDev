@@ -735,7 +735,7 @@
             <div class="stat-value" id="longestChain">0</div>
           </div>
           <div class="stat-pill">
-            <div class="stat-label">Unique Participants</div>
+            <div class="stat-label">Distinct Devices</div>
             <div class="stat-value" id="uniqueParticipants">0</div>
           </div>
           <div class="stat-pill">
@@ -1265,6 +1265,7 @@
       let allChains = [];
       let currentSteps = [];
       let analyticsData = {};
+      let globalStats = null;
       let charts = {};
 
       // ==================== DOM ELEMENTS ====================
@@ -1424,15 +1425,21 @@
       }
 
       // ==================== MAP SETUP ====================
-      const map = L.map("map", { zoomControl: true }).setView([37.8, -96], 4);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap",
-      }).addTo(map);
-
-      let markersLayer = L.layerGroup().addTo(map);
+      let map = null;
+      let markersLayer = null;
+      try {
+        if (typeof L !== "undefined") {
+          map = L.map("map", { zoomControl: true }).setView([37.8, -96], 4);
+          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            attribution: "© OpenStreetMap",
+          }).addTo(map);
+          markersLayer = L.layerGroup().addTo(map);
+        }
+      } catch (err) { console.warn("Map unavailable", err); }
       let pathLine = null;
 
       function clearMap() {
+        if (!map || !markersLayer) return;
         markersLayer.clearLayers();
         if (pathLine) {
           map.removeLayer(pathLine);
@@ -1444,8 +1451,11 @@
       async function loadGlobalStats() {
         try {
           const response = await researchFetch("/api/chain/summary");
+          if (!response.ok) throw new Error("Summary request failed: HTTP " + response.status);
           const data = await response.json();
-
+          if (data.status !== "ok") throw new Error("Invalid summary response");
+          globalStats = data;
+          elements.globalMessage.textContent = "";
           if (data.status === "ok") {
             allChains = data.chains || [];
 
@@ -1453,6 +1463,8 @@
             elements.totalChains.textContent = data.total_chains || 0;
             elements.totalSteps.textContent = data.total_steps_logged || 0;
             elements.longestChain.textContent = data.longest_chain || 0;
+            elements.uniqueParticipants.textContent = data.unique_devices ?? "—";
+            elements.dataCompleteness.textContent = data.total_steps_logged ? Math.round(100 * data.complete_steps / data.total_steps_logged) + "%" : "0%";
 
             // Calculate additional stats
             const avgLength =
@@ -1481,6 +1493,8 @@
           }
         } catch (error) {
           console.error("Error loading global stats:", error);
+          elements.globalMessage.textContent = "Statistics unavailable: " + error.message + ". Click Refresh to retry.";
+          for (const el of [elements.totalChains, elements.totalSteps, elements.longestChain, elements.uniqueParticipants, elements.avgChainLength, elements.dataCompleteness]) el.textContent = "—";
           showToast("Failed to load global statistics", "error");
         }
       }
@@ -1686,6 +1700,7 @@
       }
 
       function updateMap(steps) {
+        if (!map || !markersLayer) return;
         clearMap();
 
         const geoSteps = steps.filter((s) => s.lat != null && s.lon != null && !(s.lat === 0 && s.lon === 0));
@@ -1959,7 +1974,7 @@
         // Calculate geo coverage
         const totalSteps = parseInt(elements.totalSteps.textContent) || 0;
         // In a real app, you'd fetch this from an API
-        const geoPercent = 65; // Example value
+        const geoPercent = totalSteps && globalStats ? Math.round(100 * globalStats.located_steps / totalSteps) : 0;
 
         elements.geoProgress.style.width = `${geoPercent}%`;
         elements.geoStats.innerHTML = `
@@ -1968,18 +1983,18 @@
         `;
 
         // Calculate data quality
-        const categoryQuality = 85; // Example
-        const locationQuality = 65; // Example
+        const categoryQuality = totalSteps && globalStats ? Math.round(100 * globalStats.categorized_steps / totalSteps) : 0;
+        const locationQuality = geoPercent;
 
         elements.categoryQuality.style.width = `${categoryQuality}%`;
         elements.locationQuality.style.width = `${locationQuality}%`;
         elements.qualityStats.innerHTML = `
-          <div class="font-bold text-lg">${Math.round((categoryQuality + locationQuality) / 2)}%</div>
-          <div class="text-sm">Overall data quality</div>
+          <div class="font-bold text-lg">${totalSteps && globalStats ? Math.round(100 * globalStats.complete_steps / totalSteps) : 0}%</div>
+          <div class="text-sm">Field completeness (not research validity)</div>
         `;
 
         // Calculate velocity
-        const avgStepTime = "2.5h"; // Example
+        const avgStepTime = "Not calculated";
         elements.avgStepTime.textContent = avgStepTime;
         elements.velocityStats.innerHTML = `
           <div class="text-sm mb-1">Average sharing velocity</div>
@@ -2006,7 +2021,7 @@
 
       let researchToken = "";
       async function researchFetch(path, options = {}) {
-        if (!researchToken) researchToken = window.prompt("Enter the research access token") || "";
+        if (!researchToken) researchToken = (window.prompt("Enter the research access token") || "").trim();
         if (!researchToken) throw new Error("Research access cancelled");
         const scope = document.getElementById("reportScope").value;
         const url = new URL(path, location.origin);
@@ -2450,6 +2465,7 @@
 
       // ==================== HELPER FUNCTIONS ====================
       function zoomToLocation(lat, lon) {
+        if (!map) return;
         map.setView([lat, lon], 10);
         showToast(
           `Zoomed to location: ${lat.toFixed(4)}, ${lon.toFixed(4)}`,
@@ -2461,10 +2477,11 @@
       document.addEventListener("DOMContentLoaded", async () => {
         // Load initial data
         const scope = document.getElementById("reportScope");
-        const savedScope = sessionStorage.getItem("bd-report-scope");
+        let savedScope;
+        try { savedScope = sessionStorage.getItem("bd-report-scope"); } catch (_) {}
         if (savedScope === "validated") scope.value = savedScope;
         scope.addEventListener("change", () => {
-          sessionStorage.setItem("bd-report-scope", scope.value);
+          try { sessionStorage.setItem("bd-report-scope", scope.value); } catch (_) {}
           location.reload();
         });
         await loadGlobalStats();
