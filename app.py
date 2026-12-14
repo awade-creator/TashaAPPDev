@@ -285,6 +285,21 @@ def utc_iso(dt):
     return dt.isoformat() + "Z"
 
 
+def participation_location(ip):
+    import ipaddress, math
+    try:
+        if ipaddress.ip_address(ip).is_global:
+            response = requests.get(f"https://ipapi.co/{ip}/json/", timeout=2, allow_redirects=False)
+            if response.status_code == 200:
+                data = response.json()
+                lat, lon = float(data["latitude"]), float(data["longitude"])
+                if math.isfinite(lat) and math.isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180:
+                    return lat, lon, data.get("city"), data.get("region"), data.get("country_name"), "success"
+    except (ValueError, TypeError, KeyError, requests.RequestException):
+        pass
+    return 0.0, 0.0, None, None, None, "failed"
+
+
 def get_location_from_ip(ip_address):
     """Get approximate location from IP address."""
     try:
@@ -420,6 +435,17 @@ class ChainStep(db.Model):
     country = db.Column(db.String(128), nullable=True)
     race = db.Column(db.String(32), nullable=False)
     category = db.Column(db.String(100), nullable=True, index=True)
+    incident_ticket = db.Column(db.String(32))
+    data_quality_status = db.Column(db.String(32))
+    record_source = db.Column(db.String(32))
+    reviewed_at = db.Column(db.DateTime)
+    consent_at = db.Column(db.DateTime)
+    consent_version = db.Column(db.String(32))
+    geo_source = db.Column(db.String(32))
+    geo_lookup_status = db.Column(db.String(32))
+    app_version = db.Column(db.String(64))
+    campaign_id = db.Column(db.String(64))
+    referral_source = db.Column(db.String(64))
 
     __table_args__ = (
         db.UniqueConstraint("chain_id", "step", name="uq_chain_step"),
@@ -427,6 +453,12 @@ class ChainStep(db.Model):
                             name="uq_chain_device_once"),
     )
 
+
+class ResearchIncident(db.Model):
+    __tablename__ = "research_incidents"
+    ticket = db.Column(db.String(32), primary_key=True)
+    discovered_on = db.Column(db.Date, nullable=False)
+    description = db.Column(db.Text, nullable=False)
 
 # Schema upgrades are additive and must succeed before serving requests.
 with app.app_context():
@@ -436,6 +468,26 @@ with app.app_context():
             conn.execute(text("ALTER TABLE chain_steps ADD COLUMN IF NOT EXISTS category VARCHAR(100)"))
         elif "category" not in {c["name"] for c in inspect(conn).get_columns("chain_steps")}:
             conn.execute(text("ALTER TABLE chain_steps ADD COLUMN category VARCHAR(100)"))
+        columns = {c["name"] for c in inspect(conn).get_columns("chain_steps")}
+        for name, kind in {
+            "incident_ticket": "VARCHAR(32)", "data_quality_status": "VARCHAR(32)",
+            "record_source": "VARCHAR(32)", "reviewed_at": "TIMESTAMP",
+            "consent_at": "TIMESTAMP", "consent_version": "VARCHAR(32)",
+            "geo_source": "VARCHAR(32)", "geo_lookup_status": "VARCHAR(32)",
+            "app_version": "VARCHAR(64)", "campaign_id": "VARCHAR(64)",
+            "referral_source": "VARCHAR(64)"
+        }.items():
+            if name not in columns:
+                guard = "IF NOT EXISTS " if conn.dialect.name == "postgresql" else ""
+                conn.execute(text(f"ALTER TABLE chain_steps ADD COLUMN {guard}{name} {kind}"))
+        conn.execute(text("INSERT INTO research_incidents (ticket, discovered_on, description) VALUES (:ticket, :day, :description) ON CONFLICT (ticket) DO NOTHING"),
+                     {"ticket": "Tckt12132026", "day": "2026-12-13", "description": "Legacy premature participation and default category/identity; classification is suspected, not proof."})
+        conn.execute(text("""UPDATE chain_steps SET record_source='legacy',
+            data_quality_status=CASE WHEN race='Prefer not to say' AND category='Consumer Finance & Banking' AND lat IS NULL AND lon IS NULL AND step=1 THEN 'suspected_automatic' ELSE 'legacy_unverified' END,
+            incident_ticket=CASE WHEN race='Prefer not to say' AND category='Consumer Finance & Banking' AND lat IS NULL AND lon IS NULL AND step=1 THEN 'Tckt12132026' ELSE NULL END,
+            reviewed_at=CURRENT_TIMESTAMP,
+            geo_lookup_status=CASE WHEN lat IS NULL OR lon IS NULL OR (lat=0 AND lon=0) THEN 'legacy_missing' ELSE 'legacy_unverified' END
+            WHERE record_source IS NULL"""))
         for ddl in (
             "CREATE INDEX IF NOT EXISTS chain_steps_timestamp_idx ON chain_steps (timestamp DESC)",
             "CREATE INDEX IF NOT EXISTS phase1_visits_timestamp_idx ON phase1_visits (timestamp DESC)",
@@ -621,8 +673,8 @@ def debug_geo():
         steps_with_coords = ChainStep.query.filter(
             ChainStep.lat.isnot(None),
             ChainStep.lon.isnot(None),
-            ChainStep.lat != 0,
-            ChainStep.lon != 0
+            ((ChainStep.lat != 0) | (ChainStep.lon != 0)),
+            ChainStep.geo_lookup_status != "failed"
         ).count()
 
         steps_with_city = ChainStep.query.filter(
@@ -964,18 +1016,9 @@ def chain_track():
     device_id, _ = get_or_set_device_id(None)
     def reply(payload, status=200):
         return set_device_cookie(make_response(jsonify(payload), status), device_id)
-    # Location is optional; a failed lookup must not discard the submission.
+    # One bounded IP lookup; failure never blocks participation.
     ip = get_client_ip()
-    lat = lon = city = region = country = None
-    import ipaddress, math
-    try:
-        if ipaddress.ip_address(ip).is_global:
-            lat, lon, city, region, country = get_location_from_ip(ip)
-            lat, lon = to_float(lat), to_float(lon)
-            if lat is None or lon is None or not math.isfinite(lat) or not math.isfinite(lon) or not -90 <= lat <= 90 or not -180 <= lon <= 180:
-                lat = lon = None
-    except Exception:
-        lat = lon = city = region = country = None
+    lat, lon, city, region, country, geo_status = participation_location(ip)
     try:
         if chain_id == "new":
             # Serialize simultaneous creator submissions in PostgreSQL.
@@ -1003,7 +1046,7 @@ def chain_track():
             db.session.rollback()
             return reply(result, 409)
         assigned = (db.session.query(func.max(ChainStep.step)).filter_by(chain_id=chain_id).scalar() or 0) + 1
-        db.session.add(ChainStep(chain_id=chain_id, step=assigned, uuid=uuid, device_id=device_id, ip=ip, race=race, category=category, lat=lat, lon=lon, city=city, region=region, country=country))
+        db.session.add(ChainStep(chain_id=chain_id, step=assigned, uuid=uuid, device_id=device_id, ip=ip, race=race, category=category, lat=lat, lon=lon, city=city, region=region, country=country, record_source="participant_submission", data_quality_status="submission_validated", consent_at=datetime.utcnow(), consent_version="2026-12-13-v1", geo_source="ipapi.co" if geo_status == "success" else None, geo_lookup_status=geo_status, app_version=os.environ.get("APP_VERSION", "Tckt12132026")))
         db.session.commit()
     except IntegrityError:
         db.session.rollback()
@@ -1099,8 +1142,8 @@ def analytics_map():
             .filter(
                 ChainStep.lat.isnot(None),
                 ChainStep.lon.isnot(None),
-                ChainStep.lat != 0,
-                ChainStep.lon != 0
+                ((ChainStep.lat != 0) | (ChainStep.lon != 0)),
+                ChainStep.geo_lookup_status != "failed"
             )
             .order_by(ChainStep.timestamp.desc())
             .limit(1000)
