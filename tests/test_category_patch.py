@@ -2,6 +2,7 @@ import os
 import sys
 from pathlib import Path
 import unittest
+from datetime import datetime, timedelta
 from unittest.mock import patch, Mock
 import requests
 os.environ['DATABASE_URL'] = 'sqlite:///:memory:'
@@ -124,7 +125,7 @@ class CategoryTest(unittest.TestCase):
         self.assertEqual(client.get('/api/chain/QUALITY3?scope=recorded', headers=self.auth).status_code, 404)
         self.assertEqual(client.get('/api/hits?scope=recorded').get_json()['total_steps'], 1)
         with patch.dict(os.environ, {'RESEARCH_EXPORT_TOKEN': 'test-only-token'}):
-            data = client.get('/api/research/export', headers={'Authorization':'Bearer test-only-token'}).get_json()
+            data = client.get('/api/research/export?scope=audit', headers={'Authorization':'Bearer test-only-token'}).get_json()
             self.assertEqual(len(data['chain_steps']), 5)
 
     def test_privacy_boundary(self):
@@ -142,5 +143,35 @@ class CategoryTest(unittest.TestCase):
         self.assertEqual(client.get('/api/chain/'+cid, headers=self.auth).get_json()['steps'][0]['race'], 'Black')
         self.assertEqual(client.post('/api/track', json={'race':'Black'}).status_code, 410)
         self.assertEqual(client.get('/api/hits').status_code, 200)
+
+    def test_clean_download_order_and_scope(self):
+        client = app.test_client()
+        with app.app_context():
+            for i, (quality, source, day) in enumerate([
+                ('submission_validated', 'participant_submission', 1),
+                ('suspected_automatic', 'legacy', 5),
+                ('legacy_unverified', 'legacy', 3),
+                ('qa_test', 'controlled_test', 6),
+                ('submission_validated', 'participant_submission', 4),
+            ]):
+                db.session.add(ChainStep(chain_id=f'EXPORT{i}', step=1,
+                    uuid=f'export-{i}', device_id=f'device-{i}', ip='192.0.2.1',
+                    race='Black', category=ALLOWED_CATEGORIES[0],
+                    record_source=source, data_quality_status=quality,
+                    timestamp=datetime(2026, 1, day)))
+            db.session.commit()
+        expected = ['EXPORT4', 'EXPORT2', 'EXPORT0']
+        csv_rows = client.get('/api/chains?scope=recorded&download=1', headers=self.auth).get_json()
+        self.assertEqual([r['chain_id'] for r in csv_rows], expected)
+        data = client.get('/api/research/export', headers=self.auth).get_json()
+        self.assertEqual([r['chain_id'] for r in data['chain_steps']], expected)
+        self.assertEqual([r['chain_id'] for r in client.get('/api/research/export?scope=validated', headers=self.auth).get_json()['chain_steps']], ['EXPORT4', 'EXPORT0'])
+        self.assertEqual([r['chain_id'] for r in client.get('/api/chains?scope=validated&download=1', headers=self.auth).get_json()], ['EXPORT4', 'EXPORT0'])
+        self.assertEqual(client.get('/api/research/export?scope=audit').status_code, 401)
+        audit = client.get('/api/research/export?scope=audit', headers=self.auth).get_json()
+        self.assertEqual(len(audit['chain_steps']), 5)
+        self.assertEqual(client.get('/api/chain/summary?scope=recorded', headers=self.auth).get_json()['total_steps_logged'], 4)
+        with app.app_context():
+            self.assertEqual(ChainStep.query.count(), 5)
 
 if __name__ == '__main__': unittest.main()
