@@ -2,11 +2,19 @@ import os
 import sys
 from pathlib import Path
 import unittest
+from unittest.mock import patch, Mock
+import requests
 os.environ['DATABASE_URL'] = 'sqlite:///:memory:'
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import app, db, ChainStep, Chain, ALLOWED_CATEGORIES
+from app import app, db, ChainStep, Chain, ALLOWED_CATEGORIES, ALLOWED_RACES, participation_location
 
 class CategoryTest(unittest.TestCase):
+    def setUp(self):
+        with app.app_context():
+            ChainStep.query.delete()
+            Chain.query.delete()
+            db.session.commit()
+
     def test_record_export_and_duplicate(self):
         client = app.test_client()
         client.get('/start')
@@ -24,5 +32,55 @@ class CategoryTest(unittest.TestCase):
         with app.app_context():
             self.assertEqual(ChainStep.query.count(), 1)
             self.assertEqual(Chain.query.count(), 1)
+
+    def test_all_dropdown_values_and_fallback(self):
+        for index, category in enumerate(ALLOWED_CATEGORIES):
+            client = app.test_client()
+            race = ALLOWED_RACES[index % len(ALLOWED_RACES)]
+            response = client.post('/api/chain/track', json=dict(chain_id='new', uuid=f'test-{index}', race=race, category=category, consent=True))
+            self.assertEqual(response.status_code, 200, response.get_json())
+        with app.app_context():
+            rows = ChainStep.query.order_by(ChainStep.id).all()
+            self.assertEqual(len(rows), len(ALLOWED_CATEGORIES))
+            for row, category in zip(rows, ALLOWED_CATEGORIES):
+                self.assertEqual(row.category, category)
+                self.assertEqual((row.lat, row.lon), (0.0, 0.0))
+                self.assertEqual(row.geo_lookup_status, 'failed')
+                self.assertIsNotNone(row.consent_at)
+
+    def test_single_lookup_success_and_failure(self):
+        with patch('app.requests.get') as get:
+            get.return_value = Mock(status_code=200)
+            get.return_value.json.return_value = dict(latitude=0, longitude=40, city='Test', region='Test', country_name='Test')
+            self.assertEqual(participation_location('8.8.8.8')[:2], (0.0, 40.0))
+            self.assertEqual(get.call_count, 1)
+        with patch('app.requests.get', side_effect=requests.Timeout) as get:
+            self.assertEqual(participation_location('8.8.8.8'), (0.0, 0.0, None, None, None, 'failed'))
+            self.assertEqual(get.call_count, 1)
+        with patch('app.requests.get') as get:
+            get.return_value = Mock(status_code=200)
+            get.return_value.json.return_value = dict(latitude=999, longitude=20)
+            self.assertEqual(participation_location('8.8.8.8')[-1], 'failed')
+            self.assertEqual(get.call_count, 1)
+
+    def test_protected_full_export(self):
+        client = app.test_client()
+        self.assertEqual(client.post('/api/chain/track', json=dict(chain_id='new', uuid='export-test', race='Black', category=ALLOWED_CATEGORIES[0], consent=True)).status_code, 200)
+        with patch.dict(os.environ, {'RESEARCH_EXPORT_TOKEN': 'test-only-token'}):
+            self.assertEqual(client.get('/api/research/export').status_code, 401)
+            self.assertEqual(client.get('/debug/geo').status_code, 401)
+            response = client.get('/api/research/export', headers={'Authorization':'Bearer test-only-token'})
+            self.assertEqual(response.status_code, 200)
+            data = response.get_json()
+            self.assertEqual(set(data['chain_steps'][0]), {c.name for c in ChainStep.__table__.columns})
+            self.assertEqual(data['research_incidents'][0]['ticket'], 'Tckt12132026')
+            self.assertNotIn('ip', client.get('/api/chains').get_json()[0])
+
+    def test_analytics_config_and_exclusion(self):
+        with patch.dict(os.environ, {'GA_MEASUREMENT_ID':'G-TEST123'}):
+            client = app.test_client()
+            self.assertIn(b'G-TEST123', client.get('/').data)
+            self.assertNotIn(b'G-TEST123', client.get('/chains').data)
+            self.assertNotIn(b'G-TEST123', client.get('/api/chains').data)
 
 if __name__ == '__main__': unittest.main()
