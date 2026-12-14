@@ -687,7 +687,7 @@
     <header>
       <div>
         <h1>📊 Chain Analytics Dashboard</h1>
-        <p>Research access token required. Recorded activity includes historical and unverified records (including suspected automatic submissions); it is not a verified participant count. Validated research excludes those records. Both reporting views exclude QA. Downloads exclude suspected automatic and QA records; recorded activity statistics still include historical activity.</p>
+        <p>Research access token required. Recorded activity includes historical and unverified records (including suspected automatic submissions); it is not a verified participant count. Validated research excludes those records. Both reporting views exclude QA. All Recorded Activity downloads include every stored record, including unverified, suspected automatic and QA records; these downloads are not a validated research dataset.</p>
         <label for="reportScope">Reporting view:</label>
         <select id="reportScope"><option value="recorded" selected>All Recorded Activity</option><option value="validated">Validated Research Only</option></select>
         <div class="subtitle">
@@ -1115,7 +1115,7 @@
               </div>
               <p class="text-muted mb-2">
                 Download comprehensive datasets for analysis in external tools.
-                JSON and CSV follow the selected view, exclude suspected automatic and QA records, and list newest records first. JSON contains sensitive research data and requires an access token. Historical CSV includes a data-quality classification column; validated CSV retains its original columns.
+                JSON and CSV follow the selected view and list newest records first. All Recorded Activity downloads include all stored records, including unverified and QA records; use Validated Research Only for research analysis. JSON contains sensitive research data and requires an access token.
               </p>
             </div>
             <div class="export-buttons">
@@ -2039,10 +2039,7 @@
           if (filters || chainId) {
             data.chain_steps = data.chain_steps.filter(s => {
               const date = (s.timestamp || "").slice(0, 10);
-              const validated = s.data_quality_status === "submission_validated" && s.record_source === "participant_submission";
-              const legacy = s.record_source === "legacy" && s.data_quality_status === "legacy_unverified";
-              const included = validated || (document.getElementById("reportScope").value === "recorded" && legacy);
-              return included && (!chainId || s.chain_id === chainId) &&
+              return (!chainId || s.chain_id === chainId) &&
                 (!filters?.category || s.category === filters.category) &&
                 (!filters?.identity || s.race === filters.identity) &&
                 (!filters?.startDate || (date && date >= filters.startDate)) &&
@@ -2065,13 +2062,19 @@
         } catch (_) { showToast("Research export failed or access denied", "error"); }
       }
 
-      function exportChainData(format = "json") {
-        const exportSteps = currentSteps.filter(s => s.data_quality_status !== "suspected_automatic" && s.data_quality_status !== "qa_test").sort((a,b) => (b.timestamp || "").localeCompare(a.timestamp || "") || b.step - a.step);
-        if (format === "json") return downloadResearchJson(null, currentChainId);
+      async function exportChainData(format = "json") {
         if (!currentChainId) {
           showToast("No chain data to export", "warning");
           return;
         }
+        if (format === "json") return downloadResearchJson(null, currentChainId);
+        let exportSteps;
+        try {
+          const response = await researchFetch("/api/chains?download=1&chain_id=" + encodeURIComponent(currentChainId));
+          if (!response.ok) throw new Error("Could not load chain");
+          exportSteps = await response.json();
+          if (!Array.isArray(exportSteps)) throw new Error("Invalid chain data");
+        } catch (_) { showToast("Chain export failed", "error"); return; }
 
         const exportData = {
           chain_id: currentChainId,
@@ -2125,10 +2128,7 @@
             step.lat ?? "",
             step.lon ?? "",
           ]);
-          if (document.getElementById("reportScope").value === "recorded") {
-            headers.push("data_quality_status");
-            rows.forEach((row, i) => row.push(exportSteps[i].data_quality_status || ""));
-          }
+          
           const csv = [headers, ...rows]
             .map((row) =>
               row
@@ -2251,10 +2251,7 @@
               step.lat ?? "",
               step.lon ?? "",
             ]);
-            if (document.getElementById("reportScope").value === "recorded") {
-            headers.push("data_quality_status");
-            rows.forEach((row, i) => row.push(allSteps[i].data_quality_status || ""));
-          }
+            
           const csv = [headers, ...rows]
               .map((row) =>
                 row
