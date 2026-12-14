@@ -1112,7 +1112,7 @@
               </div>
               <p class="text-muted mb-2">
                 Download comprehensive datasets for analysis in external tools.
-                All exports include anonymized device IDs and complete metadata.
+                Full JSON contains sensitive research data and requires an access token. CSV retains its existing columns.
               </p>
             </div>
             <div class="export-buttons">
@@ -1547,7 +1547,7 @@
         }
 
         // Calculate geo coverage
-        const geoSteps = steps.filter((s) => s.lat && s.lon).length;
+        const geoSteps = steps.filter((s) => s.lat != null && s.lon != null && !(s.lat === 0 && s.lon === 0)).length;
         const geoPercent =
           steps.length > 0 ? Math.round((geoSteps / steps.length) * 100) : 0;
         elements.chainGeo.textContent = `${geoPercent}%`;
@@ -1615,7 +1615,7 @@
               <span class="meta-badge race">${step.race || "Unknown"}</span>
               <span class="meta-badge category">${step.category || "Not specified"}</span>
               <span class="meta-badge">Δ ${timeDiff}</span>
-              ${step.lat != null && step.lon != null ? '<span class="meta-badge">📍 Has Location</span>' : ""}
+              ${step.lat != null && step.lon != null && !(step.lat === 0 && step.lon === 0) ? '<span class="meta-badge">📍 Has Location</span>' : ""}
             </div>
             <div class="timeline-location">
               ${
@@ -1629,7 +1629,7 @@
                 Copy Share Link
               </button>
               ${
-                step.lat != null && step.lon != null
+                step.lat != null && step.lon != null && !(step.lat === 0 && step.lon === 0)
                   ? `
                 <button class="action-btn" onclick="zoomToLocation(${step.lat}, ${step.lon})">
                   Zoom to Location
@@ -1658,7 +1658,7 @@
 
         steps.forEach((step) => {
           const row = document.createElement("tr");
-          const hasGeo = step.lat != null && step.lon != null;
+          const hasGeo = step.lat != null && step.lon != null && !(step.lat === 0 && step.lon === 0);
           const nextUrl = `${window.location.origin}/dollar/${currentChainId}/${step.step + 1}`;
 
           row.innerHTML = `
@@ -1685,7 +1685,7 @@
       function updateMap(steps) {
         clearMap();
 
-        const geoSteps = steps.filter((s) => s.lat && s.lon);
+        const geoSteps = steps.filter((s) => s.lat != null && s.lon != null && !(s.lat === 0 && s.lon === 0));
 
         if (geoSteps.length === 0) {
           map.setView([37.8, -96], 4);
@@ -2001,7 +2001,41 @@
         }
       }
 
+      async function downloadResearchJson(filters = null, chainId = null) {
+        const token = window.prompt("Enter the research export access token");
+        if (!token) return;
+        try {
+          const response = await fetch("/api/research/export", {headers: {Authorization: "Bearer " + token}, cache: "no-store"});
+          if (!response.ok) throw new Error("Research export authorization failed");
+          const data = await response.json();
+          if (filters || chainId) {
+            data.chain_steps = data.chain_steps.filter(s => {
+              const date = (s.timestamp || "").slice(0, 10);
+              return (!chainId || s.chain_id === chainId) &&
+                (!filters?.category || s.category === filters.category) &&
+                (!filters?.identity || s.race === filters.identity) &&
+                (!filters?.startDate || (date && date >= filters.startDate)) &&
+                (!filters?.endDate || (date && date <= filters.endDate));
+            });
+            const ids = new Set(data.chain_steps.map(s => s.chain_id));
+            data.chains = data.chains.filter(c => ids.has(c.chain_id));
+            delete data.phase1_visits;
+          }
+          const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "blackdollar_research_" + new Date().toISOString().slice(0,10) + ".json";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast("Research JSON exported", "success");
+        } catch (_) { showToast("Research export failed or access denied", "error"); }
+      }
+
       function exportChainData(format = "json") {
+        if (format === "json") return downloadResearchJson(null, currentChainId);
         if (!currentChainId || currentSteps.length === 0) {
           showToast("No chain data to export", "warning");
           return;
@@ -2021,9 +2055,9 @@
               region: step.region,
               country: step.country,
               coordinates:
-                step.lat != null && step.lon != null ? { lat: step.lat, lon: step.lon } : null,
+                step.lat != null && step.lon != null && !(step.lat === 0 && step.lon === 0) ? { lat: step.lat, lon: step.lon } : null,
             },
-            has_geo: !!(step.lat != null && step.lon != null),
+            has_geo: !!(step.lat != null && step.lon != null && !(step.lat === 0 && step.lon === 0)),
           })),
         };
 
@@ -2093,6 +2127,7 @@
       }
 
       async function exportAllData(format = "json", filters = null) {
+        if (format === "json") return downloadResearchJson(filters);
         try {
           // Fetch all chain data
           const response = await fetch("/api/chains");
@@ -2139,7 +2174,7 @@
                   region: step.region,
                   country: step.country,
                   coordinates:
-                    step.lat != null && step.lon != null
+                    step.lat != null && step.lon != null && !(step.lat === 0 && step.lon === 0)
                       ? { lat: step.lat, lon: step.lon }
                       : null,
                 },
