@@ -687,7 +687,7 @@
     <header>
       <div>
         <h1>📊 Chain Analytics Dashboard</h1>
-        <p>Research access token required. Recorded activity includes historical and unverified records (including suspected automatic submissions); it is not a verified participant count. Validated research excludes those records. Both reporting views exclude QA. Full audit JSON includes all records.</p>
+        <p>Research access token required. Recorded activity includes historical and unverified records (including suspected automatic submissions); it is not a verified participant count. Validated research excludes those records. Both reporting views exclude QA. Downloads exclude suspected automatic and QA records; recorded activity statistics still include historical activity.</p>
         <label for="reportScope">Reporting view:</label>
         <select id="reportScope"><option value="recorded" selected>All Recorded Activity</option><option value="validated">Validated Research Only</option></select>
         <div class="subtitle">
@@ -712,7 +712,7 @@
           <div class="export-buttons">
             <button id="exportAllJson" class="secondary">
               <span>📥</span>
-              <span>Export Full Audit JSON</span>
+              <span>Export Research JSON</span>
             </button>
             <button id="exportAllCsv" class="secondary">
               <span>📊</span>
@@ -1115,13 +1115,13 @@
               </div>
               <p class="text-muted mb-2">
                 Download comprehensive datasets for analysis in external tools.
-                Full and filtered audit JSON contain sensitive research data and require an access token. CSV follows the selected reporting view. Historical CSV includes a data-quality classification column; validated CSV retains its original columns.
+                JSON and CSV follow the selected view, exclude suspected automatic and QA records, and list newest records first. JSON contains sensitive research data and requires an access token. Historical CSV includes a data-quality classification column; validated CSV retains its original columns.
               </p>
             </div>
             <div class="export-buttons">
               <button id="bulkJson" class="secondary">
                 <span>📥</span>
-                <span>JSON (Full Data)</span>
+                <span>JSON (Current View)</span>
               </button>
               <button id="bulkCsv" class="secondary">
                 <span>📊</span>
@@ -2025,7 +2025,7 @@
         if (!researchToken) throw new Error("Research access cancelled");
         const scope = document.getElementById("reportScope").value;
         const url = new URL(path, location.origin);
-        if (url.pathname !== "/api/research/export") url.searchParams.set("scope", scope);
+        url.searchParams.set("scope", scope);
         const response = await fetch(url, {...options, headers: {...options.headers, Authorization: "Bearer " + researchToken}, cache: "no-store"});
         if (response.status === 401) researchToken = "";
         return response;
@@ -2040,7 +2040,7 @@
             data.chain_steps = data.chain_steps.filter(s => {
               const date = (s.timestamp || "").slice(0, 10);
               const validated = s.data_quality_status === "submission_validated" && s.record_source === "participant_submission";
-              const legacy = s.record_source === "legacy" && ["suspected_automatic", "legacy_unverified"].includes(s.data_quality_status);
+              const legacy = s.record_source === "legacy" && s.data_quality_status === "legacy_unverified";
               const included = validated || (document.getElementById("reportScope").value === "recorded" && legacy);
               return included && (!chainId || s.chain_id === chainId) &&
                 (!filters?.category || s.category === filters.category) &&
@@ -2066,8 +2066,9 @@
       }
 
       function exportChainData(format = "json") {
+        const exportSteps = currentSteps.filter(s => s.data_quality_status !== "suspected_automatic" && s.data_quality_status !== "qa_test").sort((a,b) => (b.timestamp || "").localeCompare(a.timestamp || "") || b.step - a.step);
         if (format === "json") return downloadResearchJson(null, currentChainId);
-        if (!currentChainId || currentSteps.length === 0) {
+        if (!currentChainId) {
           showToast("No chain data to export", "warning");
           return;
         }
@@ -2075,8 +2076,8 @@
         const exportData = {
           chain_id: currentChainId,
           export_timestamp: new Date().toISOString(),
-          total_steps: currentSteps.length,
-          steps: currentSteps.map((step) => ({
+          total_steps: exportSteps.length,
+          steps: exportSteps.map((step) => ({
             step: step.step,
             timestamp: step.timestamp,
             race: step.race,
@@ -2113,7 +2114,7 @@
             "lat",
             "lon",
           ];
-          const rows = currentSteps.map((step) => [
+          const rows = exportSteps.map((step) => [
             step.step,
             step.timestamp,
             step.race || "",
@@ -2126,7 +2127,7 @@
           ]);
           if (document.getElementById("reportScope").value === "recorded") {
             headers.push("data_quality_status");
-            rows.forEach((row, i) => row.push(currentSteps[i].data_quality_status || ""));
+            rows.forEach((row, i) => row.push(exportSteps[i].data_quality_status || ""));
           }
           const csv = [headers, ...rows]
             .map((row) =>
@@ -2154,7 +2155,7 @@
         addToExportHistory({
           timestamp: new Date().toISOString(),
           type: format.toUpperCase(),
-          description: `Chain ${currentChainId} (${currentSteps.length} steps)`,
+          description: `Chain ${currentChainId} (${exportSteps.length} steps)`,
           size: blob.size,
         });
 
@@ -2165,7 +2166,7 @@
         if (format === "json") return downloadResearchJson(filters);
         try {
           // Fetch all chain data
-          const response = await researchFetch("/api/chains");
+          const response = await researchFetch("/api/chains?download=1");
           let allSteps = await response.json();
           if (!response.ok) throw new Error("Could not load data");
           if (filters && Array.isArray(allSteps)) {
