@@ -78,7 +78,7 @@ class CategoryTest(unittest.TestCase):
             response = client.get('/api/research/export', headers={'Authorization':'Bearer test-only-token'})
             self.assertEqual(response.status_code, 200)
             data = response.get_json()
-            self.assertEqual(set(data['chain_steps'][0]), {c.name for c in ChainStep.__table__.columns})
+            self.assertEqual(set(data['chain_steps'][0]), {c.name for c in ChainStep.__table__.columns} - {'data_quality_status'})
             self.assertEqual(data['research_incidents'][0]['ticket'], 'Tckt12132026')
             self.assertNotIn('ip', client.get('/api/chains', headers=self.auth).get_json()[0])
 
@@ -160,16 +160,19 @@ class CategoryTest(unittest.TestCase):
                     record_source=source, data_quality_status=quality,
                     timestamp=datetime(2026, 1, day)))
             db.session.commit()
-        expected = ['EXPORT4', 'EXPORT2', 'EXPORT0']
+        expected = ['EXPORT3', 'EXPORT1', 'EXPORT4', 'EXPORT2', 'EXPORT0']
         csv_rows = client.get('/api/chains?scope=recorded&download=1', headers=self.auth).get_json()
         self.assertEqual([r['chain_id'] for r in csv_rows], expected)
         data = client.get('/api/research/export', headers=self.auth).get_json()
         self.assertEqual([r['chain_id'] for r in data['chain_steps']], expected)
+        self.assertTrue(all('data_quality_status' not in r for r in csv_rows + data['chain_steps']))
+        self.assertEqual(len(client.get('/api/chains?scope=recorded&download=1&chain_id=EXPORT1', headers=self.auth).get_json()), 1)
         self.assertEqual([r['chain_id'] for r in client.get('/api/research/export?scope=validated', headers=self.auth).get_json()['chain_steps']], ['EXPORT4', 'EXPORT0'])
         self.assertEqual([r['chain_id'] for r in client.get('/api/chains?scope=validated&download=1', headers=self.auth).get_json()], ['EXPORT4', 'EXPORT0'])
         self.assertEqual(client.get('/api/research/export?scope=audit').status_code, 401)
         audit = client.get('/api/research/export?scope=audit', headers=self.auth).get_json()
         self.assertEqual(len(audit['chain_steps']), 5)
+        self.assertIn('suspected_automatic', {r['data_quality_status'] for r in audit['chain_steps']})
         self.assertEqual(client.get('/api/chain/summary?scope=recorded', headers=self.auth).get_json()['total_steps_logged'], 4)
         with app.app_context():
             self.assertEqual(ChainStep.query.count(), 5)
