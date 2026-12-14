@@ -687,6 +687,7 @@
     <header>
       <div>
         <h1>📊 Chain Analytics Dashboard</h1>
+        <p>Validated research only. Historical, suspected automatic and controlled QA records are excluded from charts and CSV. Authorized full JSON retains all records for audit; filtered JSON may include historical and QA records.</p>
         <div class="subtitle">
           Explore chains, analyze participation patterns, and export data for
           research
@@ -709,11 +710,11 @@
           <div class="export-buttons">
             <button id="exportAllJson" class="secondary">
               <span>📥</span>
-              <span>Export All JSON</span>
+              <span>Export Full Audit JSON</span>
             </button>
             <button id="exportAllCsv" class="secondary">
               <span>📊</span>
-              <span>Export All CSV</span>
+              <span>Export Validated CSV</span>
             </button>
           </div>
         </div>
@@ -1112,7 +1113,7 @@
               </div>
               <p class="text-muted mb-2">
                 Download comprehensive datasets for analysis in external tools.
-                Full JSON contains sensitive research data and requires an access token. CSV retains its existing columns.
+                Full and filtered audit JSON contain sensitive research data and require an access token. CSV contains validated submissions only and retains its existing columns.
               </p>
             </div>
             <div class="export-buttons">
