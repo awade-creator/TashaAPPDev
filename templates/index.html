@@ -77,7 +77,7 @@
 
           <div class="overlay" style="margin-top: 1.0rem;">
             <div class="counter">
-              Participants: <span id="hitCount">0</span>
+              Recorded activity: <span id="hitCount">235</span><small style="display:block;font-size:0.72em;font-weight:normal;">Historical records (including unverified activity) + new validated submissions</small>
             </div>
 
             <div class="field-group">
@@ -252,7 +252,9 @@
           const res = await fetch("/api/hits", { cache: "no-store" });
           if (!res.ok) return;
           const data = await res.json().catch(() => ({}));
-          const count = (data && (data.unique_participants ?? data.count ?? data.total_steps)) ?? 0;
+          const validated = data.total_steps;
+          if (!Number.isSafeInteger(validated) || validated < 0) return;
+          const count = 235 + validated;
           const el = $("hitCount");
           if (el) el.textContent = String(count);
         } catch (e) {
