@@ -1502,6 +1502,28 @@ def research_export():
     return response
 
 
+@app.after_request
+def attach_analytics(response):
+    # Never send research pages, identifiers, query strings or form data to GA.
+    import re
+    measurement = os.environ.get("GA_MEASUREMENT_ID", "")
+    if not re.fullmatch(r"G-[A-Z0-9]+", measurement):
+        return response
+    if request.path not in {"/", "/start", "/about", "/project", "/privacy", "/thanks"}:
+        return response
+    if response.status_code != 200 or response.mimetype != "text/html":
+        return response
+    html = response.get_data(as_text=True)
+    if "</body>" not in html:
+        return response
+    snippet = """<div id="bd-analytics-choice" style="padding:12px;text-align:center">
+      Optional anonymous website analytics: <button type="button" id="bd-ga-yes">Allow</button>
+      <button type="button" id="bd-ga-no">Decline</button>
+    </div><script src="/static/research_analytics.js" data-measurement-id="MEASUREMENT_PLACEHOLDER"></script>""".replace("MEASUREMENT_PLACEHOLDER", measurement)
+    response.set_data(html.replace("</body>", snippet + "</body>", 1))
+    return response
+
+
 @app.route("/api/reset", methods=["POST"])
 def reset():
     return jsonify(status="error", message="Database reset is disabled."), 403
