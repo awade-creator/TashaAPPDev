@@ -1446,10 +1446,12 @@ def contact():
 def api_chains():
     if not research_export_authorized():
         return jsonify(status="error", message="Unauthorized"), 401
-    steps = ChainStep.query.filter(research_reporting_scope()).order_by(
-        ChainStep.chain_id.asc(),
-        ChainStep.step.asc()
-    ).all()
+    query = ChainStep.query.filter(research_reporting_scope())
+    if request.args.get("download") == "1":
+        query = query.filter(ChainStep.data_quality_status != "suspected_automatic")
+        steps = query.order_by(ChainStep.timestamp.desc().nullslast(), ChainStep.id.desc()).all()
+    else:
+        steps = query.order_by(ChainStep.chain_id.asc(), ChainStep.step.asc()).all()
 
     print("API /api/chains returning rows:", len(steps))  # DEBUG
 
@@ -1485,10 +1487,23 @@ def research_export():
         return {column.name: (value.isoformat() if hasattr(value, "isoformat") else value)
                 for column in row.__table__.columns
                 for value in [getattr(row, column.name)]}
+    from sqlalchemy import and_, or_
+    audit = request.args.get("scope") == "audit"
+    query = ChainStep.query
+    if not audit:
+        validated = and_(ChainStep.data_quality_status == "submission_validated",
+                         ChainStep.record_source == "participant_submission")
+        legacy = and_(ChainStep.data_quality_status == "legacy_unverified",
+                      ChainStep.record_source == "legacy")
+        query = query.filter(validated if request.args.get("scope") == "validated" else or_(validated, legacy))
+    steps = query.order_by(ChainStep.timestamp.desc().nullslast(), ChainStep.id.desc()).all()
+    chains = Chain.query
+    if not audit:
+        chains = chains.filter(Chain.chain_id.in_({row.chain_id for row in steps}))
     response = jsonify({
-        "chain_steps": [serialize(row) for row in ChainStep.query.order_by(ChainStep.id).all()],
-        "chains": [serialize(row) for row in Chain.query.order_by(Chain.id).all()],
-        "phase1_visits": [serialize(row) for row in Phase1Visit.query.order_by(Phase1Visit.id).all()],
+        "chain_steps": [serialize(row) for row in steps],
+        "chains": [serialize(row) for row in chains.order_by(Chain.created_at.desc().nullslast(), Chain.id.desc()).all()],
+        "phase1_visits": [serialize(row) for row in Phase1Visit.query.order_by(Phase1Visit.timestamp.desc().nullslast(), Phase1Visit.id.desc()).all()] if audit else [],
         "research_incidents": [serialize(row) for row in ResearchIncident.query.order_by(ResearchIncident.ticket).all()]
     })
     response.headers["Cache-Control"] = "no-store"
