@@ -1448,7 +1448,10 @@ def api_chains():
         return jsonify(status="error", message="Unauthorized"), 401
     query = ChainStep.query.filter(research_reporting_scope())
     if request.args.get("download") == "1":
-        query = query.filter(ChainStep.data_quality_status != "suspected_automatic")
+        if request.args.get("scope") != "validated":
+            query = ChainStep.query
+        if request.args.get("chain_id"):
+            query = query.filter(ChainStep.chain_id == request.args["chain_id"])
         steps = query.order_by(ChainStep.timestamp.desc().nullslast(), ChainStep.id.desc()).all()
     else:
         steps = query.order_by(ChainStep.chain_id.asc(), ChainStep.step.asc()).all()
@@ -1467,7 +1470,7 @@ def api_chains():
             "lat": s.lat,
             "lon": s.lon,
             "timestamp": s.timestamp.isoformat() if s.timestamp else None,
-            "data_quality_status": s.data_quality_status
+            **({"data_quality_status": s.data_quality_status} if request.args.get("download") != "1" else {})
         }
         for s in steps
     ])
@@ -1487,24 +1490,28 @@ def research_export():
         return {column.name: (value.isoformat() if hasattr(value, "isoformat") else value)
                 for column in row.__table__.columns
                 for value in [getattr(row, column.name)]}
-    from sqlalchemy import and_, or_
     audit = request.args.get("scope") == "audit"
+    validated = request.args.get("scope") == "validated"
     query = ChainStep.query
-    if not audit:
-        validated = and_(ChainStep.data_quality_status == "submission_validated",
-                         ChainStep.record_source == "participant_submission")
-        legacy = and_(ChainStep.data_quality_status == "legacy_unverified",
-                      ChainStep.record_source == "legacy")
-        query = query.filter(validated if request.args.get("scope") == "validated" else or_(validated, legacy))
+    if validated:
+        query = query.filter(ChainStep.data_quality_status == "submission_validated",
+                             ChainStep.record_source == "participant_submission")
     steps = query.order_by(ChainStep.timestamp.desc().nullslast(), ChainStep.id.desc()).all()
     chains = Chain.query
-    if not audit:
+    if validated:
         chains = chains.filter(Chain.chain_id.in_({row.chain_id for row in steps}))
+    def export_step(row):
+        data = serialize(row)
+        if not audit:
+            data.pop("data_quality_status", None)
+        return data
     response = jsonify({
-        "chain_steps": [serialize(row) for row in steps],
+        "chain_steps": [export_step(row) for row in steps],
         "chains": [serialize(row) for row in chains.order_by(Chain.created_at.desc().nullslast(), Chain.id.desc()).all()],
-        "phase1_visits": [serialize(row) for row in Phase1Visit.query.order_by(Phase1Visit.timestamp.desc().nullslast(), Phase1Visit.id.desc()).all()] if audit else [],
-        "research_incidents": [serialize(row) for row in ResearchIncident.query.order_by(ResearchIncident.ticket).all()]
+        "phase1_visits": [serialize(row) for row in Phase1Visit.query.order_by(Phase1Visit.timestamp.desc().nullslast(), Phase1Visit.id.desc()).all()] if not validated else [],
+        "research_incidents": [serialize(row) for row in ResearchIncident.query.order_by(ResearchIncident.ticket).all()],
+        "export_scope": "validated" if validated else ("audit" if audit else "all_stored_records"),
+        "export_notice": "Validated submissions only." if validated else "Includes unverified, suspected automatic and controlled QA records; not a validated research dataset."
     })
     response.headers["Cache-Control"] = "no-store"
     return response
