@@ -687,7 +687,7 @@
     <header>
       <div>
         <h1>📊 Chain Analytics Dashboard</h1>
-        <p>Validated research only. Historical, suspected automatic and controlled QA records are excluded from charts and CSV. Authorized full JSON retains all records for audit; filtered JSON may include historical and QA records.</p>
+        <p>Research access token required for dashboard data. Validated research only. Historical, suspected automatic and controlled QA records are excluded from charts and CSV. Authorized full JSON retains all records for audit; filtered JSON may include historical and QA records.</p>
         <div class="subtitle">
           Explore chains, analyze participation patterns, and export data for
           research
@@ -1441,7 +1441,7 @@
       // ==================== DATA LOADING ====================
       async function loadGlobalStats() {
         try {
-          const response = await fetch("/api/chain/summary");
+          const response = await researchFetch("/api/chain/summary");
           const data = await response.json();
 
           if (data.status === "ok") {
@@ -1492,7 +1492,7 @@
           // Show loading state
           elements.chainSelect.classList.add("loading");
 
-          const response = await fetch(
+          const response = await researchFetch(
             `/api/chain/${encodeURIComponent(chainId)}`,
           );
           const data = await response.json();
@@ -1727,7 +1727,7 @@
       async function loadAnalytics() {
         try {
           // Load category analytics
-          const catResponse = await fetch("/api/analytics/categories");
+          const catResponse = await researchFetch("/api/analytics/categories");
           const catData = await catResponse.json();
 
           if (catData.status === "ok") {
@@ -1735,7 +1735,7 @@
           }
 
           // Load timeline analytics
-          const timeResponse = await fetch("/api/analytics/timeline");
+          const timeResponse = await researchFetch("/api/analytics/timeline");
           const timeData = await timeResponse.json();
 
           if (timeData.status === "ok") {
@@ -2002,11 +2002,18 @@
         }
       }
 
+      let researchToken = "";
+      async function researchFetch(path, options = {}) {
+        if (!researchToken) researchToken = window.prompt("Enter the research access token") || "";
+        if (!researchToken) throw new Error("Research access cancelled");
+        const response = await fetch(path, {...options, headers: {...options.headers, Authorization: "Bearer " + researchToken}, cache: "no-store"});
+        if (response.status === 401) researchToken = "";
+        return response;
+      }
+
       async function downloadResearchJson(filters = null, chainId = null) {
-        const token = window.prompt("Enter the research export access token");
-        if (!token) return;
         try {
-          const response = await fetch("/api/research/export", {headers: {Authorization: "Bearer " + token}, cache: "no-store"});
+          const response = await researchFetch("/api/research/export");
           if (!response.ok) throw new Error("Research export authorization failed");
           const data = await response.json();
           if (filters || chainId) {
@@ -2131,7 +2138,7 @@
         if (format === "json") return downloadResearchJson(filters);
         try {
           // Fetch all chain data
-          const response = await fetch("/api/chains");
+          const response = await researchFetch("/api/chains");
           let allSteps = await response.json();
           if (!response.ok) throw new Error("Could not load data");
           if (filters && Array.isArray(allSteps)) {
@@ -2144,7 +2151,7 @@
             });
           }
 
-          if (!Array.isArray(allSteps) || allSteps.length === 0) {
+          if (!Array.isArray(allSteps)) {
             showToast("No data available for export", "warning");
             return;
           }
@@ -2510,7 +2517,7 @@
             elements.resetAllBtn.innerHTML =
               '<span class="spinner"></span> Resetting...';
 
-            const response = await fetch("/api/reset", { method: "POST" });
+            const response = await researchFetch("/api/reset", { method: "POST" });
             const data = await response.json();
 
             if (data.status === "ok") {
