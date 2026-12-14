@@ -61,7 +61,7 @@ print(
 # -----------------------
 # Constants
 # -----------------------
-ALLOWED_RACES = ("Black", "Non-Black", "Prefer not to say")
+ALLOWED_RACES = ("Black", "Non-Black")
 DEVICE_COOKIE = "bd_device_id"
 CHAIN_DOUBLECLICK_WINDOW_SECONDS = 5  # prevent accidental multi-create
 ALLOWED_CATEGORIES = (
@@ -1038,6 +1038,25 @@ def chain_continue():
 # -----------------------
 # ANALYTICS ENDPOINTS
 # -----------------------
+def research_reporting_scope():
+    from sqlalchemy import and_, or_
+    validated = and_(ChainStep.data_quality_status == "submission_validated",
+                     ChainStep.record_source == "participant_submission")
+    if request.args.get("scope") == "recorded":
+        return or_(validated, and_(ChainStep.record_source == "legacy",
+                    ChainStep.data_quality_status.in_(["suspected_automatic", "legacy_unverified"])))
+    return validated
+
+
+def research_geo_scope():
+    from sqlalchemy import and_, or_
+    if request.args.get("scope") == "recorded":
+        return or_(ChainStep.geo_lookup_status == "success",
+                   and_(ChainStep.geo_lookup_status == "legacy_unverified",
+                        or_(ChainStep.lat != 0, ChainStep.lon != 0)))
+    return ChainStep.geo_lookup_status == "success"
+
+
 @app.route("/api/analytics/categories", methods=["GET"])
 def analytics_categories():
     if not research_export_authorized():
@@ -1050,7 +1069,7 @@ def analytics_categories():
                 ChainStep.category,
                 db.func.count(ChainStep.id).label("count")
             )
-            .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission", ChainStep.category.isnot(None))
+            .filter(research_reporting_scope(), ChainStep.category.isnot(None))
             .group_by(ChainStep.category)
             .order_by(db.func.count(ChainStep.id).desc())
             .all()
@@ -1058,11 +1077,11 @@ def analytics_categories():
 
         # Get total steps
         total_steps = db.session.query(
-            db.func.count(ChainStep.id)).filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").scalar() or 0
+            db.func.count(ChainStep.id)).filter(research_reporting_scope()).scalar() or 0
 
         # Get category by chain (for pie chart)
         categories_by_chain = {}
-        all_chains = db.session.query(ChainStep.chain_id).filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").distinct().all()
+        all_chains = db.session.query(ChainStep.chain_id).filter(research_reporting_scope()).distinct().all()
 
         for chain_tuple in all_chains:
             chain_id = chain_tuple[0]
@@ -1073,7 +1092,7 @@ def analytics_categories():
                     db.func.count(ChainStep.category).label("cat_count")
                 )
                 .filter_by(chain_id=chain_id)
-                .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission", ChainStep.category.isnot(None))
+                .filter(research_reporting_scope(), ChainStep.category.isnot(None))
                 .group_by(ChainStep.category)
                 .order_by(db.func.count(ChainStep.category).desc())
                 .first()
@@ -1117,8 +1136,8 @@ def analytics_map():
             .filter(
                 ChainStep.lat.isnot(None),
                 ChainStep.lon.isnot(None),
-                ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission",
-                ChainStep.geo_lookup_status == "success"
+                research_reporting_scope(),
+                research_geo_scope()
             )
             .order_by(ChainStep.timestamp.desc())
             .limit(1000)
@@ -1195,7 +1214,7 @@ def analytics_timeline():
                 db.func.date(ChainStep.timestamp).label("date"),
                 db.func.count(ChainStep.id).label("count")
             )
-            .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission", ChainStep.timestamp.isnot(None))
+            .filter(research_reporting_scope(), ChainStep.timestamp.isnot(None))
             .group_by(db.func.date(ChainStep.timestamp))
             .order_by(db.func.date(ChainStep.timestamp))
             .all()
@@ -1207,7 +1226,7 @@ def analytics_timeline():
                 ChainStep.race,
                 db.func.count(ChainStep.id).label("count")
             )
-            .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission")
+            .filter(research_reporting_scope())
             .group_by(ChainStep.race)
             .all()
         )
@@ -1219,7 +1238,7 @@ def analytics_timeline():
                 ChainStep.category,
                 db.func.count(ChainStep.id).label("count")
             )
-            .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission", ChainStep.timestamp >= seven_days_ago)
+            .filter(research_reporting_scope(), ChainStep.timestamp >= seven_days_ago)
             .filter(ChainStep.category.isnot(None))
             .group_by(ChainStep.category)
             .order_by(db.func.count(ChainStep.id).desc())
@@ -1264,13 +1283,13 @@ def chain_summary():
             db.func.min(ChainStep.timestamp).label("first_ts"),
             db.func.max(ChainStep.timestamp).label("last_ts"),
         )
-        .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission")
+        .filter(research_reporting_scope())
         .group_by(ChainStep.chain_id)
         .order_by(db.func.count(ChainStep.id).desc())
         .all()
     )
 
-    total_steps = db.session.query(db.func.count(ChainStep.id)).filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").scalar() or 0
+    total_steps = db.session.query(db.func.count(ChainStep.id)).filter(research_reporting_scope()).scalar() or 0
     total_chains = len(rows)
     longest_chain = max([r.length for r in rows], default=0)
 
@@ -1302,7 +1321,7 @@ def chain_detail(chain_id):
     steps = (
         ChainStep.query
         .filter_by(chain_id=chain_id)
-        .filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission")
+        .filter(research_reporting_scope())
         .order_by(ChainStep.step.asc())
         .all()
     )
@@ -1328,6 +1347,7 @@ def chain_detail(chain_id):
                 "region": s.region,
                 "country": s.country,
                 "timestamp": s.timestamp.isoformat() if s.timestamp else None,
+                "data_quality_status": s.data_quality_status,
             }
             for s in steps
         ],
@@ -1418,7 +1438,7 @@ def contact():
 def api_chains():
     if not research_export_authorized():
         return jsonify(status="error", message="Unauthorized"), 401
-    steps = ChainStep.query.filter(ChainStep.data_quality_status == "submission_validated", ChainStep.record_source == "participant_submission").order_by(
+    steps = ChainStep.query.filter(research_reporting_scope()).order_by(
         ChainStep.chain_id.asc(),
         ChainStep.step.asc()
     ).all()
@@ -1436,7 +1456,8 @@ def api_chains():
             "country": s.country,
             "lat": s.lat,
             "lon": s.lon,
-            "timestamp": s.timestamp.isoformat() if s.timestamp else None
+            "timestamp": s.timestamp.isoformat() if s.timestamp else None,
+            "data_quality_status": s.data_quality_status
         }
         for s in steps
     ])
