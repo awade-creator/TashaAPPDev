@@ -83,4 +83,33 @@ class CategoryTest(unittest.TestCase):
             self.assertNotIn(b'G-TEST123', client.get('/chains').data)
             self.assertNotIn(b'G-TEST123', client.get('/api/chains').data)
 
+    def test_reporting_quality_exclusion(self):
+        client = app.test_client()
+        with app.app_context():
+            for i, (quality, source) in enumerate([
+                ('submission_validated', 'participant_submission'),
+                ('suspected_automatic', 'legacy'),
+                ('legacy_unverified', 'legacy'),
+                ('qa_test', 'controlled_test'),
+                ('submission_validated', 'controlled_test')
+            ]):
+                db.session.add(ChainStep(chain_id=f'QUALITY{i}', step=1,
+                    uuid=f'quality-{i}', device_id=f'device-{i}', ip='192.0.2.1',
+                    race='Black', category=ALLOWED_CATEGORIES[0],
+                    lat=35.0, lon=-78.0, geo_lookup_status='success',
+                    record_source=source, data_quality_status=quality))
+            db.session.commit()
+        self.assertEqual(len(client.get('/api/chains').get_json()), 1)
+        self.assertEqual(client.get('/api/hits').get_json()['total_steps'], 1)
+        self.assertEqual(client.get('/api/hits').get_json()['unique_participants'], 1)
+        self.assertEqual(client.get('/api/hits').get_json()['total_chains'], 1)
+        self.assertEqual(client.get('/api/chain/summary').get_json()['total_steps_logged'], 1)
+        self.assertEqual(client.get('/api/analytics/categories').get_json()['total_steps'], 1)
+        self.assertEqual(client.get('/api/analytics/map').get_json()['total_located_steps'], 1)
+        self.assertEqual(sum(x['count'] for x in client.get('/api/analytics/timeline').get_json()['races']), 1)
+        self.assertEqual(client.get('/api/chain/QUALITY1').status_code, 404)
+        with patch.dict(os.environ, {'RESEARCH_EXPORT_TOKEN': 'test-only-token'}):
+            data = client.get('/api/research/export', headers={'Authorization':'Bearer test-only-token'}).get_json()
+            self.assertEqual(len(data['chain_steps']), 5)
+
 if __name__ == '__main__': unittest.main()
