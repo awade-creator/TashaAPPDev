@@ -687,7 +687,9 @@
     <header>
       <div>
         <h1>📊 Chain Analytics Dashboard</h1>
-        <p>Research access token required for dashboard data. Validated research only. Historical, suspected automatic and controlled QA records are excluded from charts and CSV. Authorized full JSON retains all records for audit; filtered JSON may include historical and QA records.</p>
+        <p>Research access token required. Recorded activity includes historical and unverified records (including suspected automatic submissions); it is not a verified participant count. Validated research excludes those records. Both reporting views exclude QA. Full audit JSON includes all records.</p>
+        <label for="reportScope">Reporting view:</label>
+        <select id="reportScope"><option value="recorded" selected>All Recorded Activity</option><option value="validated">Validated Research Only</option></select>
         <div class="subtitle">
           Explore chains, analyze participation patterns, and export data for
           research
@@ -714,7 +716,7 @@
             </button>
             <button id="exportAllCsv" class="secondary">
               <span>📊</span>
-              <span>Export Validated CSV</span>
+              <span>Export CSV (Current View)</span>
             </button>
           </div>
         </div>
@@ -1113,7 +1115,7 @@
               </div>
               <p class="text-muted mb-2">
                 Download comprehensive datasets for analysis in external tools.
-                Full and filtered audit JSON contain sensitive research data and require an access token. CSV contains validated submissions only and retains its existing columns.
+                Full and filtered audit JSON contain sensitive research data and require an access token. CSV follows the selected reporting view. Historical CSV includes a data-quality classification column; validated CSV retains its original columns.
               </p>
             </div>
             <div class="export-buttons">
@@ -2006,7 +2008,10 @@
       async function researchFetch(path, options = {}) {
         if (!researchToken) researchToken = window.prompt("Enter the research access token") || "";
         if (!researchToken) throw new Error("Research access cancelled");
-        const response = await fetch(path, {...options, headers: {...options.headers, Authorization: "Bearer " + researchToken}, cache: "no-store"});
+        const scope = document.getElementById("reportScope").value;
+        const url = new URL(path, location.origin);
+        if (url.pathname !== "/api/research/export") url.searchParams.set("scope", scope);
+        const response = await fetch(url, {...options, headers: {...options.headers, Authorization: "Bearer " + researchToken}, cache: "no-store"});
         if (response.status === 401) researchToken = "";
         return response;
       }
@@ -2019,7 +2024,10 @@
           if (filters || chainId) {
             data.chain_steps = data.chain_steps.filter(s => {
               const date = (s.timestamp || "").slice(0, 10);
-              return (!chainId || s.chain_id === chainId) &&
+              const validated = s.data_quality_status === "submission_validated" && s.record_source === "participant_submission";
+              const legacy = s.record_source === "legacy" && ["suspected_automatic", "legacy_unverified"].includes(s.data_quality_status);
+              const included = validated || (document.getElementById("reportScope").value === "recorded" && legacy);
+              return included && (!chainId || s.chain_id === chainId) &&
                 (!filters?.category || s.category === filters.category) &&
                 (!filters?.identity || s.race === filters.identity) &&
                 (!filters?.startDate || (date && date >= filters.startDate)) &&
@@ -2101,6 +2109,10 @@
             step.lat ?? "",
             step.lon ?? "",
           ]);
+          if (document.getElementById("reportScope").value === "recorded") {
+            headers.push("data_quality_status");
+            rows.forEach((row, i) => row.push(currentSteps[i].data_quality_status || ""));
+          }
           const csv = [headers, ...rows]
             .map((row) =>
               row
@@ -2223,7 +2235,11 @@
               step.lat ?? "",
               step.lon ?? "",
             ]);
-            const csv = [headers, ...rows]
+            if (document.getElementById("reportScope").value === "recorded") {
+            headers.push("data_quality_status");
+            rows.forEach((row, i) => row.push(allSteps[i].data_quality_status || ""));
+          }
+          const csv = [headers, ...rows]
               .map((row) =>
                 row
                   .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
@@ -2444,6 +2460,13 @@
       // ==================== EVENT LISTENERS ====================
       document.addEventListener("DOMContentLoaded", async () => {
         // Load initial data
+        const scope = document.getElementById("reportScope");
+        const savedScope = sessionStorage.getItem("bd-report-scope");
+        if (savedScope === "validated") scope.value = savedScope;
+        scope.addEventListener("change", () => {
+          sessionStorage.setItem("bd-report-scope", scope.value);
+          location.reload();
+        });
         await loadGlobalStats();
         updateExportHistoryDisplay();
 
