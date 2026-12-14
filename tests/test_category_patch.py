@@ -10,6 +10,10 @@ from app import app, db, ChainStep, Chain, ALLOWED_CATEGORIES, ALLOWED_RACES, pa
 
 class CategoryTest(unittest.TestCase):
     def setUp(self):
+        self.token_patch = patch.dict(os.environ, {'RESEARCH_EXPORT_TOKEN': 'test-only-token'})
+        self.token_patch.start()
+        self.addCleanup(self.token_patch.stop)
+        self.auth = {'Authorization': 'Bearer test-only-token'}
         with app.app_context():
             ChainStep.query.delete()
             Chain.query.delete()
@@ -25,8 +29,8 @@ class CategoryTest(unittest.TestCase):
         response = client.post('/api/chain/track', json=data)
         self.assertEqual(response.status_code, 200, response.get_json())
         cid = response.get_json()['chain_id']
-        self.assertEqual(client.get('/api/chains').get_json()[0]['category'], data['category'])
-        self.assertEqual(client.get('/api/chain/'+cid).get_json()['steps'][0]['race'], 'Black')
+        self.assertEqual(client.get('/api/chains', headers=self.auth).get_json()[0]['category'], data['category'])
+        self.assertEqual(client.get('/api/chain/'+cid, headers=self.auth).get_json()['steps'][0]['race'], 'Black')
         self.assertEqual(client.post('/api/chain/track', json=data).status_code, 409)
         self.assertEqual(client.post('/api/reset').status_code, 403)
         with app.app_context():
@@ -74,14 +78,14 @@ class CategoryTest(unittest.TestCase):
             data = response.get_json()
             self.assertEqual(set(data['chain_steps'][0]), {c.name for c in ChainStep.__table__.columns})
             self.assertEqual(data['research_incidents'][0]['ticket'], 'Tckt12132026')
-            self.assertNotIn('ip', client.get('/api/chains').get_json()[0])
+            self.assertNotIn('ip', client.get('/api/chains', headers=self.auth).get_json()[0])
 
     def test_analytics_config_and_exclusion(self):
         with patch.dict(os.environ, {'GA_MEASUREMENT_ID':'G-TEST123'}):
             client = app.test_client()
             self.assertIn(b'G-TEST123', client.get('/').data)
             self.assertNotIn(b'G-TEST123', client.get('/chains').data)
-            self.assertNotIn(b'G-TEST123', client.get('/api/chains').data)
+            self.assertNotIn(b'G-TEST123', client.get('/api/chains', headers=self.auth).data)
 
     def test_reporting_quality_exclusion(self):
         client = app.test_client()
@@ -99,17 +103,33 @@ class CategoryTest(unittest.TestCase):
                     lat=35.0, lon=-78.0, geo_lookup_status='success',
                     record_source=source, data_quality_status=quality))
             db.session.commit()
-        self.assertEqual(len(client.get('/api/chains').get_json()), 1)
+        self.assertEqual(len(client.get('/api/chains', headers=self.auth).get_json()), 1)
         self.assertEqual(client.get('/api/hits').get_json()['total_steps'], 1)
         self.assertEqual(client.get('/api/hits').get_json()['unique_participants'], 1)
         self.assertEqual(client.get('/api/hits').get_json()['total_chains'], 1)
-        self.assertEqual(client.get('/api/chain/summary').get_json()['total_steps_logged'], 1)
-        self.assertEqual(client.get('/api/analytics/categories').get_json()['total_steps'], 1)
-        self.assertEqual(client.get('/api/analytics/map').get_json()['total_located_steps'], 1)
-        self.assertEqual(sum(x['count'] for x in client.get('/api/analytics/timeline').get_json()['races']), 1)
-        self.assertEqual(client.get('/api/chain/QUALITY1').status_code, 404)
+        self.assertEqual(client.get('/api/chain/summary', headers=self.auth).get_json()['total_steps_logged'], 1)
+        self.assertEqual(client.get('/api/analytics/categories', headers=self.auth).get_json()['total_steps'], 1)
+        self.assertEqual(client.get('/api/analytics/map', headers=self.auth).get_json()['total_located_steps'], 1)
+        self.assertEqual(sum(x['count'] for x in client.get('/api/analytics/timeline', headers=self.auth).get_json()['races']), 1)
+        self.assertEqual(client.get('/api/chain/QUALITY1', headers=self.auth).status_code, 404)
         with patch.dict(os.environ, {'RESEARCH_EXPORT_TOKEN': 'test-only-token'}):
             data = client.get('/api/research/export', headers={'Authorization':'Bearer test-only-token'}).get_json()
             self.assertEqual(len(data['chain_steps']), 5)
+
+    def test_privacy_boundary(self):
+        client = app.test_client()
+        response = client.post('/api/chain/track', json=dict(chain_id='new', uuid='privacy-test', race='Black', category=ALLOWED_CATEGORIES[0], consent=True))
+        self.assertEqual(response.status_code, 200)
+        cid = response.get_json()['chain_id']
+        for path in ['/api/chains', '/api/chain/summary', '/api/analytics/categories', '/api/analytics/map', '/api/analytics/timeline', '/api/research/export']:
+            denied = client.get(path)
+            self.assertEqual(denied.status_code, 401, path)
+            self.assertEqual(denied.headers['Cache-Control'], 'no-store')
+            self.assertEqual(client.get(path, headers=self.auth).status_code, 200, path)
+        public = client.get('/api/chain/'+cid).get_json()
+        self.assertEqual(public['steps'], [{'step': 1}])
+        self.assertEqual(client.get('/api/chain/'+cid, headers=self.auth).get_json()['steps'][0]['race'], 'Black')
+        self.assertEqual(client.post('/api/track', json={'race':'Black'}).status_code, 410)
+        self.assertEqual(client.get('/api/hits').status_code, 200)
 
 if __name__ == '__main__': unittest.main()
